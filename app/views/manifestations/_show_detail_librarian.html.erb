@@ -1,7 +1,6 @@
 <div id="tabs">
-  <%= render "manifestations/tab_menu", manifestation: manifestation %>
   <div id="detail">
-    <% cache([manifestation, fragment: 'show_detail_librarian_html', role: current_user_role_name, locale: @locale]) do %>
+    <% cache([manifestation, fragment: 'show_detail_librarian_html', role: current_user_role_name, locale: I18n.locale]) do %>
       <table class="table table-striped" id="resource_detail">
         <%= embed_content(manifestation) if defined?(EnjuManifestationViewer) -%>
         <tr>
@@ -63,10 +62,8 @@
           <td><%= t("activerecord.attributes.manifestation.price") -%>:</td>
           <td><%= manifestation.price -%></td>
         </tr>
-        <% if defined?(EnjuSubject) %>
-          <%= render "manifestations/subject_detail", manifestation: manifestation %>
-          <%= render "manifestations/classification_detail", manifestation: manifestation %>
-        <% end %>
+        <%= render "manifestations/subject_detail", manifestation: manifestation %>
+        <%= render "manifestations/classification_detail", manifestation: manifestation %>
         <% if defined?(EnjuBookmark) %>
           <tr>
             <td><%= t("activerecord.models.tag") -%>:</td>
@@ -120,8 +117,8 @@
         </tr>
         <% @manifestation.manifestation_custom_values.each do |value| %>
           <tr>
+            <td><%= value.manifestation_custom_property.display_name.localize -%>:</td>
             <td>
-              <%= value.manifestation_custom_property.display_name.localize -%>:
               <%= value.value -%>
             </td>
           </tr>
@@ -152,7 +149,7 @@
     <%- end -%>
     <%= render "manifestations/show_holding",
     manifestation: manifestation,
-    items: Pundit.policy_scope!(current_user, manifestation.items) %>
+    items: Pundit.policy_scope!(current_user, manifestation.items).includes(:circulation_status, :checkouts, :use_restriction, shelf: :library) %>
     <%- if policy(Item).create? -%>
       <p><%= link_to t("page.new", model: t("activerecord.models.item")),
         new_item_path(manifestation_id: manifestation.id) -%></p>
