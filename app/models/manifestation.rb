@@ -571,7 +571,7 @@ class Manifestation < ApplicationRecord
 
   def first_issue
     if series_master?
-      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication DESC").first
+      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication ASC").first
     end
   end
 
