@@ -43,8 +43,8 @@ RUN apt-get update -qq && apt-get install --no-install-recommends -y curl gnupg 
     npm install -g pnpm@${PNPM_VERSION}
 
 # Install application gems
-COPY Gemfile Gemfile.lock vendor ./
-
+COPY vendor/* ./vendor/
+COPY Gemfile Gemfile.lock ./
 RUN bundle install && gem install foreman && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
