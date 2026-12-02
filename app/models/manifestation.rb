@@ -463,7 +463,6 @@ class Manifestation < ApplicationRecord
   # @param isbn [Strinng]
   # @return [Manifestation]
   def self.find_by_isbn(isbn)
-    IsbnRecord.find_by(body: isbn)&.manifestations
     isbn_record = IsbnRecord.find_by(body: isbn)
     return unless isbn_record
 
