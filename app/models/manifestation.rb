@@ -463,7 +463,6 @@ class Manifestation < ApplicationRecord
   # @param isbn [Strinng]
   # @return [Manifestation]
   def self.find_by_isbn(isbn)
-    IsbnRecord.find_by(body: isbn)&.manifestations
     isbn_record = IsbnRecord.find_by(body: isbn)
     return unless isbn_record
 
@@ -571,7 +570,7 @@ class Manifestation < ApplicationRecord
 
   def first_issue
     if series_master?
-      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication DESC").first
+      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication ASC").first
     end
   end
 
@@ -745,8 +744,7 @@ class Manifestation < ApplicationRecord
     ManifestationCustomProperty.find_each do |property|
       next unless row[property]
 
-      ManifestationCustomValue.new(
-        manifestation: self,
+      manifestation_custom_values.create!(
         manifestation_custom_property: property,
         value: row[property]
       )
