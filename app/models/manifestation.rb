@@ -745,8 +745,7 @@ class Manifestation < ApplicationRecord
     ManifestationCustomProperty.find_each do |property|
       next unless row[property]
 
-      ManifestationCustomValue.new(
-        manifestation: self,
+      manifestation_custom_values.create!(
         manifestation_custom_property: property,
         value: row[property]
       )
