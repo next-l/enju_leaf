@@ -31,7 +31,7 @@ describe ContentTypesController do
 
   describe 'GET index' do
     it 'assigns all content_types as @content_types' do
-      content_type = ContentType.create! valid_attributes
+      ContentType.create! valid_attributes
       get :index
       expect(assigns(:content_types)).to eq(ContentType.order(:position))
     end
@@ -61,7 +61,7 @@ describe ContentTypesController do
 
     it 'assigns the content_type even if it associates manifestation(s)' do
       content_type = FactoryBot.create(:content_type)
-      manifestation = FactoryBot.create(:manifestation, content_type_id: content_type.id)
+      FactoryBot.create(:manifestation, content_type_id: content_type.id)
       get :edit, params: { id: content_type.id }
       expect(assigns(:content_type)).to eq content_type
       expect(response).to be_successful

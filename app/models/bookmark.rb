@@ -63,9 +63,9 @@ class Bookmark < ApplicationRecord
     return if url.blank?
 
     if url.my_host?
-      my_host_resource.original_title
+      my_host_resource&.original_title
     else
-      Bookmark.get_title_from_url(url)
+      get_title_from_url(url)
     end
   end
 
@@ -111,7 +111,7 @@ class Bookmark < ApplicationRecord
   def my_host_resource
     return unless url.bookmarkable_id
 
-    manifestation = Manifestation.find(url.bookmarkable_id)
+    Manifestation.find(url.bookmarkable_id)
   end
 
   def bookmarkable_url?
@@ -128,9 +128,9 @@ class Bookmark < ApplicationRecord
   def get_manifestation
     # 自館のページをブックマークする場合
     if url.try(:my_host?)
-      manifestation = my_host_resource
+      my_host_resource
     else
-      manifestation = Manifestation.find_by(access_address: url) if url.present?
+      Manifestation.find_by(access_address: url) if url.present?
     end
   end
 

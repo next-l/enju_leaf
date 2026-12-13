@@ -31,7 +31,7 @@ describe FrequenciesController do
 
   describe 'GET index' do
     it 'assigns all frequencies as @frequencies' do
-      frequency = Frequency.create! valid_attributes
+      Frequency.create! valid_attributes
       get :index
       expect(assigns(:frequencies)).to eq(Frequency.order(:position))
     end
@@ -60,7 +60,7 @@ describe FrequenciesController do
     end
     it 'assigns the frequency even if it associates manifestation(s)' do
       frequency = FactoryBot.create(:frequency)
-      manifestation = FactoryBot.create(:manifestation, frequency_id: frequency.id)
+      FactoryBot.create(:manifestation, frequency_id: frequency.id)
       get :edit, params: { id: frequency.id }
       expect(assigns(:frequency)).to eq frequency
       expect(response).to be_successful

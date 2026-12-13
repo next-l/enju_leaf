@@ -48,7 +48,9 @@ class ResourceImportFile < ApplicationRecord
       item_found: 0,
       failed: 0
     }
-    rows = open_import_file(create_import_temp_file(attachment))
+    available_on_shelf = CirculationStatus.find_by(name: "Available On Shelf")
+    csv = open_import_file(create_import_temp_file(attachment))
+    rows = csv
     rows.shift
     # if [field['manifestation_id'], field['manifestation_identifier'], field['isbn'], field['original_title']].reject{|f|
     #  f.to_s.strip == ''
@@ -58,7 +60,18 @@ class ResourceImportFile < ApplicationRecord
     row_num = 1
 
     ResourceImportResult.create!(resource_import_file_id: id, body: (%w[ imported_manifestation_id imported_item_id ] + rows.headers).join("\t"))
+    rows = rows.to_a
+    items_by_identifier, = preload_items_for_rows(rows)
+    manifestations_by_identifier, manifestations_by_id = preload_manifestations_for_rows(rows)
+    ndl_bib_id_records_by_body = preload_ndl_bib_id_records_for_rows(rows)
+    doi_records_by_body = preload_doi_records_for_rows(rows)
+    jpno_records_by_body = preload_jpno_records_for_rows(rows)
+    ncid_records_by_body = preload_ncid_records_for_rows(rows)
+    lccn_records_by_body = preload_lccn_records_for_rows(rows)
+    isbn_records_by_body = preload_isbn_records_for_rows(rows)
+
     rows.each do |row|
+      manifestation = item = nil
       row_num += 1
       import_result = ResourceImportResult.new(resource_import_file_id: id)
       if row["dummy"].to_s.strip.present?
@@ -69,7 +82,7 @@ class ResourceImportFile < ApplicationRecord
       end
 
       item_identifier = row["item_identifier"].to_s.strip
-      item = Item.find_by(item_identifier: item_identifier)
+      item = items_by_identifier[item_identifier] if item_identifier.present?
       if item
         import_result.item = item
         import_result.manifestation = item.manifestation
@@ -81,54 +94,54 @@ class ResourceImportFile < ApplicationRecord
       end
 
       if row["manifestation_identifier"].present?
-        manifestation = Manifestation.find_by(manifestation_identifier: row["manifestation_identifier"].to_s.strip)
+        manifestation = manifestations_by_identifier[row["manifestation_identifier"].to_s.strip]
       end
 
       unless manifestation
         if row["manifestation_id"].present?
-          manifestation = Manifestation.find_by(id: row["manifestation_id"].to_s.strip)
+          manifestation = manifestations_by_id[row["manifestation_id"].to_s.strip]
         end
       end
 
       unless manifestation
         if row["iss_itemno"].present?
           iss_itemno = URI.parse(row["iss_itemno"]).path.gsub(/^\//, "")
-          manifestation = NdlBibIdRecord.find_by(body: iss_itemno).manifestation
+          manifestation = ndl_bib_id_records_by_body[iss_itemno].manifestation
         end
       end
 
       unless manifestation
         if row["doi"].present?
           doi = URI.parse(row["doi"].downcase).path.gsub(/^\//, "")
-          manifestation = DoiRecord.find_by(body: doi)&.manifestation
+          manifestation = doi_records_by_body[doi]&.manifestation
         end
       end
 
       unless manifestation
         if row["jpno"].present?
           jpno = row["jpno"].to_s.strip
-          manifestation = JpnoRecord.find_by(body: jpno)&.manifestation
+          manifestation = jpno_records_by_body[jpno]&.manifestation
         end
       end
 
       unless manifestation
         if row["ncid"].present?
           ncid = row["ncid"].to_s.strip
-          manifestation = NcidRecord.find_by(body: ncid)&.manifestation
+          manifestation = ncid_records_by_body[ncid]&.manifestation
         end
       end
 
       unless manifestation
         if row["lccn"].present?
           lccn = row["lccn"].to_s.strip
-          manifestation = LccnRecord.find_by(body: lccn).manifestation
+          manifestation = lccn_records_by_body[lccn].manifestation
         end
       end
 
       unless manifestation
         if row["isbn"].present?
           row["isbn"].to_s.split("//").each do |isbn|
-            m = IsbnRecord.find_by(body: Lisbn.new(isbn).isbn13)&.manifestations&.first
+            m = isbn_records_by_body[Lisbn.new(isbn).isbn13]&.manifestations&.first
             if m
               if m.series_statements.exists?
                 manifestation = m
@@ -189,19 +202,29 @@ class ResourceImportFile < ApplicationRecord
       import_result.manifestation = manifestation
 
       if manifestation
+        manifestations_by_id[manifestation.id.to_s] = manifestation
+        manifestations_by_identifier[manifestation.manifestation_identifier] = manifestation if manifestation.manifestation_identifier.present?
+        ndl_bib_id_records_by_body[manifestation.ndl_bib_id_record.body] = manifestation.ndl_bib_id_record if manifestation.ndl_bib_id_record
+        doi_records_by_body[manifestation.doi_record.body] = manifestation.doi_record if manifestation.doi_record
+        jpno_records_by_body[manifestation.jpno_record.body] = manifestation.jpno_record if manifestation.jpno_record
+        ncid_records_by_body[manifestation.ncid_record.body] = manifestation.ncid_record if manifestation.ncid_record
+        lccn_records_by_body[manifestation.lccn_record.body] = manifestation.lccn_record if manifestation.lccn_record
+        manifestation.isbn_records.each { |isbn_record| isbn_records_by_body[isbn_record.body] = isbn_record }
+      end
+
+      if manifestation
         manifestation.reload
 
         ResourceImportFile.import_manifestation_custom_value(row, manifestation).each do |value|
           value.update!(manifestation: manifestation)
         end
 
-        item = nil
         if item_identifier.present? || row["shelf"].present? || row["call_number"].present?
           item = create_item(row, manifestation)
         else
           if manifestation.fulltext_content?
             item = create_item(row, manifestation)
-            item.circulation_status = CirculationStatus.find_by(name: "Available On Shelf")
+            item.circulation_status = available_on_shelf
             begin
               item.acquired_at = Time.zone.parse(row["acquired_at"].to_s.strip)
             rescue ArgumentError
@@ -211,6 +234,8 @@ class ResourceImportFile < ApplicationRecord
         end
 
         if item
+          items_by_identifier[item_identifier] = item if item_identifier.present?
+
           ResourceImportFile.import_item_custom_value(row, item).each do |value|
             value.update!(item: item)
           end
@@ -221,13 +246,13 @@ class ResourceImportFile < ApplicationRecord
         num[:failed] += 1
       end
 
-      import_result.body = ([ manifestation.try(:id), item.try(:id) ] + row.fields).join("\t")
+      import_result.body = ([ manifestation&.id, item&.id ] + row.fields).join("\t")
       import_result.save!
       num[:item_imported] += 1 if import_result.item
     end
 
     Sunspot.commit
-    rows.close
+    csv.close
     transition_to!(:completed)
     mailer = ResourceImportMailer.completed(self)
     send_message(mailer)
@@ -283,18 +308,25 @@ class ResourceImportFile < ApplicationRecord
     # end
 
     # TODO
-    reader.each do |record|
+    default_carrier_type = CarrierType.find(1)
+    default_frequency = Frequency.find(1)
+    default_language = Language.find(1)
+    records = reader.to_a
+    full_names = records.filter_map { |record| record["700"]&.[]("a") }.uniq
+    agents_by_full_name = Agent.where(full_name: full_names).index_by(&:full_name)
+    records.each do |record|
       manifestation = Manifestation.new(original_title: expression.original_title)
-      manifestation.carrier_type = CarrierType.find(1)
-      manifestation.frequency = Frequency.find(1)
-      manifestation.language = Language.find(1)
+      manifestation.carrier_type = default_carrier_type
+      manifestation.frequency = default_frequency
+      manifestation.language = default_language
       manifestation.save
 
       full_name = record["700"]["a"]
-      publisher = Agent.find_by(full_name: record["700"]["a"])
+      publisher = agents_by_full_name[full_name]
       unless publisher
         publisher = Agent.new(full_name: full_name)
         publisher.save
+        agents_by_full_name[full_name] = publisher
       end
       manifestation.publishers << publisher
     end
@@ -321,12 +353,18 @@ class ResourceImportFile < ApplicationRecord
     row_num = 1
 
     ResourceImportResult.create!(resource_import_file_id: id, body: rows.headers.join("\t"))
+    rows = rows.to_a
+    items_by_identifier, items_by_id = preload_items_for_rows(rows)
+    manifestations_by_identifier, manifestations_by_id = preload_manifestations_for_rows(rows)
+
     rows.each do |row|
       row_num += 1
       import_result = ResourceImportResult.create!(resource_import_file_id: id, body: row.fields.join("\t"))
-      item = Item.find_by(item_identifier: row["item_identifier"].to_s.strip) if row["item_identifier"].to_s.strip.present?
+      item_identifier = row["item_identifier"].to_s.strip
+      item = items_by_identifier[item_identifier] if item_identifier.present?
       unless item
-        item = Item.find_by(id: row["item_id"].to_s.strip) if row["item_id"].to_s.strip.present?
+        item_id = row["item_id"].to_s.strip
+        item = items_by_id[item_id] if item_id.present?
       end
 
       if item
@@ -347,8 +385,8 @@ class ResourceImportFile < ApplicationRecord
         import_result.item = item
       else
         manifestation_identifier = row["manifestation_identifier"].to_s.strip
-        manifestation = Manifestation.find_by(manifestation_identifier: manifestation_identifier) if manifestation_identifier.present?
-        manifestation ||= Manifestation.find_by(id: row["manifestation_id"])
+        manifestation = manifestations_by_identifier[manifestation_identifier] if manifestation_identifier.present?
+        manifestation ||= manifestations_by_id[row["manifestation_id"].to_s.strip]
         if manifestation
           fetch(row, edit_mode: "update")
           ResourceImportFile.import_manifestation_custom_value(row, manifestation).each do |value|
@@ -376,16 +414,24 @@ class ResourceImportFile < ApplicationRecord
     rows = open_import_file(create_import_temp_file(attachment))
     rows.shift
     row_num = 1
+    rows = rows.to_a
+    items_by_identifier, items_by_id = preload_items_for_rows(rows)
 
     rows.each do |row|
       row_num += 1
-      item = Item.find_by(item_identifier: row["item_identifier"].to_s.strip) if row["item_identifier"].to_s.strip.present?
+      item_identifier = row["item_identifier"].to_s.strip
+      item = items_by_identifier[item_identifier] if item_identifier.present?
       unless item
-        item = Item.find_by(id: row["item_id"].to_s.strip) if row["item_id"].to_s.strip.present?
+        item_id = row["item_id"].to_s.strip
+        item = items_by_id[item_id] if item_id.present?
       end
 
       if item
-        item.destroy if item.removable?
+        if item.removable?
+          item.destroy
+          items_by_identifier.delete(item_identifier)
+          items_by_id.delete(item.id.to_s)
+        end
       end
     end
     transition_to!(:completed)
@@ -405,19 +451,24 @@ class ResourceImportFile < ApplicationRecord
     rows = open_import_file(create_import_temp_file(attachment))
     rows.shift
     row_num = 1
+    rows = rows.to_a
+    items_by_identifier, items_by_id = preload_items_for_rows(rows)
+    manifestations_by_identifier, manifestations_by_id = preload_manifestations_for_rows(rows)
 
     rows.each do |row|
-      item = Item.find_by(item_identifier: row["item_identifier"].to_s.strip) if row["item_identifier"].to_s.strip.present?
+      item_identifier = row["item_identifier"].to_s.strip
+      item = items_by_identifier[item_identifier] if item_identifier.present?
       unless item
-        item = Item.find_by(id: row["item_id"].to_s.strip) if row["item_id"].to_s.strip.present?
+        item_id = row["item_id"].to_s.strip
+        item = items_by_id[item_id] if item_id.present?
       end
 
       manifestation_identifier = row["manifestation_identifier"].to_s.strip
-      manifestation = Manifestation.find_by(manifestation_identifier: manifestation_identifier)
-      manifestation ||= Manifestation.find_by(id: row["manifestation_id"].to_s.strip)
+      manifestation = manifestations_by_identifier[manifestation_identifier]
+      manifestation ||= manifestations_by_id[row["manifestation_id"].to_s.strip]
 
       if item && manifestation
-        item.manifestation = manifestation
+        item.manifestation_id = manifestation.id
         item.save!
       end
 
@@ -440,6 +491,69 @@ class ResourceImportFile < ApplicationRecord
   end
 
   private
+
+  def preload_items_for_rows(rows)
+    item_identifiers = rows.filter_map { |row| row["item_identifier"].to_s.strip.presence }
+    item_ids = rows.filter_map { |row| row["item_id"].to_s.strip.presence }
+    items_by_identifier = Item.where(item_identifier: item_identifiers).index_by(&:item_identifier)
+    items_by_id = Item.where(id: item_ids).index_by { |item| item.id.to_s }
+    [ items_by_identifier, items_by_id ]
+  end
+
+  def preload_manifestations_for_rows(rows)
+    manifestation_identifiers = rows.filter_map { |row| row["manifestation_identifier"].to_s.strip.presence }
+    manifestation_ids = rows.filter_map { |row| row["manifestation_id"].to_s.strip.presence }
+    manifestations_by_identifier = Manifestation.where(manifestation_identifier: manifestation_identifiers).index_by(&:manifestation_identifier)
+    manifestations_by_id = Manifestation.where(id: manifestation_ids).index_by { |manifestation| manifestation.id.to_s }
+    [ manifestations_by_identifier, manifestations_by_id ]
+  end
+
+  def preload_ndl_bib_id_records_for_rows(rows)
+    bodies = rows.filter_map do |row|
+      next if row["iss_itemno"].blank?
+      begin
+        URI.parse(row["iss_itemno"]).path.gsub(/^\//, "")
+      rescue URI::InvalidURIError
+        nil
+      end
+    end
+    NdlBibIdRecord.where(body: bodies).index_by(&:body)
+  end
+
+  def preload_doi_records_for_rows(rows)
+    bodies = rows.filter_map do |row|
+      next if row["doi"].blank?
+      begin
+        URI.parse(row["doi"].downcase).path.gsub(/^\//, "")
+      rescue URI::InvalidURIError
+        nil
+      end
+    end
+    DoiRecord.where(body: bodies).index_by(&:body)
+  end
+
+  def preload_jpno_records_for_rows(rows)
+    bodies = rows.filter_map { |row| row["jpno"].to_s.strip.presence }
+    JpnoRecord.where(body: bodies).index_by(&:body)
+  end
+
+  def preload_ncid_records_for_rows(rows)
+    bodies = rows.filter_map { |row| row["ncid"].to_s.strip.presence }
+    NcidRecord.where(body: bodies).index_by(&:body)
+  end
+
+  def preload_lccn_records_for_rows(rows)
+    bodies = rows.filter_map { |row| row["lccn"].to_s.strip.presence }
+    LccnRecord.where(body: bodies).index_by(&:body)
+  end
+
+  def preload_isbn_records_for_rows(rows)
+    bodies = rows.flat_map do |row|
+      next [] if row["isbn"].blank?
+      row["isbn"].to_s.split("//").map { |isbn| Lisbn.new(isbn).isbn13 }
+    end.compact
+    IsbnRecord.where(body: bodies).index_by(&:body)
+  end
 
   def open_import_file(tempfile)
     file = CSV.open(tempfile, col_sep: "\t")
@@ -487,6 +601,7 @@ class ResourceImportFile < ApplicationRecord
 
   def import_subject(row)
     subjects = []
+    concept_subject_type = SubjectType.find_by(name: "concept")
     SubjectHeadingType.order(:position).pluck(:name).map { |s| "subject:#{s}" }.each do |column_name|
       type = column_name.split(":").last
       subject_list = row[column_name].to_s.split("//")
@@ -497,7 +612,7 @@ class ResourceImportFile < ApplicationRecord
         subject = Subject.new(term: value)
         subject.subject_heading_type = subject_heading_type
         # TODO: Subject typeの設定
-        subject.subject_type = SubjectType.find_by(name: "concept")
+        subject.subject_type = concept_subject_type
         subject.save!
         subjects << subject
       }
@@ -827,9 +942,9 @@ class ResourceImportFile < ApplicationRecord
     %w[isbn issn jpno ncid lccn iss_itemno].each do |id_type|
       next unless row[id_type.to_s].present?
 
+      identifier_type = IdentifierType.find_or_create_by!(name: id_type)
       row[id_type].split(/\/\//).each do |identifier_s|
         import_id = Identifier.new(body: identifier_s)
-        identifier_type = IdentifierType.find_or_create_by!(name: id_type)
         import_id.identifier_type = identifier_type
         identifiers << import_id if import_id.valid?
       end
@@ -849,7 +964,9 @@ class ResourceImportFile < ApplicationRecord
 
   def self.import_manifestation_custom_value(row, manifestation)
     values = []
-    ManifestationCustomProperty.order(:position).pluck(:name).map { |c| "manifestation:#{c}" }.each do |column_name|
+    manifestation_custom_properties = ManifestationCustomProperty.order(:position)
+    manifestation_custom_properties_by_name = manifestation_custom_properties.index_by(&:name)
+    manifestation_custom_properties.map { |c| "manifestation:#{c.name}" }.each do |column_name|
       value = nil
       property = column_name.split(":").last
       next if row[column_name].blank?
@@ -862,7 +979,7 @@ class ResourceImportFile < ApplicationRecord
         value.value = row[column_name]
       else
         value = ManifestationCustomValue.new(
-          manifestation_custom_property: ManifestationCustomProperty.find_by(name: property),
+          manifestation_custom_property: manifestation_custom_properties_by_name[property],
           value: row[column_name]
         )
       end
@@ -873,7 +990,9 @@ class ResourceImportFile < ApplicationRecord
 
   def self.import_item_custom_value(row, item)
     values = []
-    ItemCustomProperty.order(:position).pluck(:name).map { |c| "item:#{c}" }.each do |column_name|
+    item_custom_properties = ItemCustomProperty.order(:position)
+    item_custom_properties_by_name = item_custom_properties.index_by(&:name)
+    item_custom_properties.map { |c| "item:#{c.name}" }.each do |column_name|
       value = nil
       property = column_name.split(":").last
       next if row[column_name].blank?
@@ -884,7 +1003,7 @@ class ResourceImportFile < ApplicationRecord
         value.value = row[column_name]
       else
         value = ItemCustomValue.new(
-          item_custom_property: ItemCustomProperty.find_by(name: property),
+          item_custom_property: item_custom_properties_by_name[property],
           value: row[column_name]
         )
       end

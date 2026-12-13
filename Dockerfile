@@ -8,8 +8,8 @@
 # For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
 
 # Make sure RUBY_VERSION matches the Ruby version in .ruby-version
-ARG RUBY_VERSION=3.4.12
-ARG PNPM_VERSION=12.18.0
+ARG RUBY_VERSION=3.4.13
+ARG PNPM_VERSION=12.29.0
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -36,15 +36,15 @@ ARG PNPM_VERSION
 RUN apt-get update -qq && apt-get install --no-install-recommends -y curl gnupg && \
   mkdir -p /etc/apt/keyrings && \
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg && \
-  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
+  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
   apt-get update -qq && apt-get install --no-install-recommends -y \
     build-essential git libpq-dev libvips pkg-config nodejs cmake \
     libzstd-dev libyaml-dev libcurl4-gnutls-dev && \
     npm install -g pnpm@${PNPM_VERSION}
 
 # Install application gems
-COPY Gemfile Gemfile.lock vendor ./
-
+COPY vendor/* ./vendor/
+COPY Gemfile Gemfile.lock ./
 RUN bundle install && gem install foreman && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git && \
     # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
@@ -67,6 +67,7 @@ RUN SECRET_KEY_BASE_DUMMY=1 CI=1 ./bin/rails assets:precompile
 
 # Final stage for app image
 FROM base
+ARG PNPM_VERSION
 ARG UID=1000
 ARG GID=1000
 ARG http_proxy
@@ -76,7 +77,7 @@ ARG https_proxy
 RUN apt-get update -qq && apt-get install --no-install-recommends -y curl gnupg && \
   mkdir -p /etc/apt/keyrings && \
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg && \
-  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
+  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
   apt-get update -qq && apt-get install --no-install-recommends -y \
     libvips postgresql-client-17 nodejs && \
     npm install -g pnpm@${PNPM_VERSION} && \

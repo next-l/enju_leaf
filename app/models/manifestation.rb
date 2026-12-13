@@ -463,7 +463,6 @@ class Manifestation < ApplicationRecord
   # @param isbn [Strinng]
   # @return [Manifestation]
   def self.find_by_isbn(isbn)
-    IsbnRecord.find_by(body: isbn)&.manifestations
     isbn_record = IsbnRecord.find_by(body: isbn)
     return unless isbn_record
 
@@ -490,7 +489,7 @@ class Manifestation < ApplicationRecord
   end
 
   def set_agent_role_type(agent_lists, options = { scope: :creator })
-    agent_lists.each do |agent_list|
+    agent_types = agent_lists.filter_map do |agent_list|
       name_and_role = agent_list[:full_name].split("||")
       if agent_list[:agent_identifier].present?
         agent = Agent.find_by(agent_identifier: agent_list[:agent_identifier])
@@ -503,21 +502,36 @@ class Manifestation < ApplicationRecord
       case options[:scope]
       when :creator
         type = "author" if type.blank?
-        role_type = CreateType.find_by(name: type)
-        create = Create.find_by(work_id: id, agent_id: agent.id)
-        if create
-          create.create_type = role_type
-          create.save(validate: false)
-        end
       when :publisher
-        type = "publisher" if role_type.blank?
-        produce = Produce.find_by(manifestation_id: id, agent_id: agent.id)
-        if produce
-          produce.produce_type = ProduceType.find_by(name: type)
-          produce.save(validate: false)
-        end
+        type = "publisher" if type.blank?
       else
         raise "#{options[:scope]} is not supported!"
+      end
+
+      [ agent, type ]
+    end
+    return if agent_types.empty?
+
+    case options[:scope]
+    when :creator
+      role_types = CreateType.where(name: agent_types.map(&:last).uniq).index_by(&:name)
+      creates = Create.where(work_id: id, agent_id: agent_types.map { |agent, _type| agent.id }).index_by(&:agent_id)
+      agent_types.each do |agent, type|
+        create = creates[agent.id]
+        next unless create
+
+        create.create_type = role_types[type]
+        create.save(validate: false)
+      end
+    when :publisher
+      produce_types = ProduceType.where(name: agent_types.map(&:last).uniq).index_by(&:name)
+      produces = Produce.where(manifestation_id: id, agent_id: agent_types.map { |agent, _type| agent.id }).index_by(&:agent_id)
+      agent_types.each do |agent, type|
+        produce = produces[agent.id]
+        next unless produce
+
+        produce.produce_type = produce_types[type]
+        produce.save(validate: false)
       end
     end
   end
@@ -556,7 +570,7 @@ class Manifestation < ApplicationRecord
 
   def first_issue
     if series_master?
-      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication DESC").first
+      derived_manifestations.where.not(date_of_publication: nil).order("date_of_publication ASC").first
     end
   end
 
@@ -709,13 +723,54 @@ class Manifestation < ApplicationRecord
     file
   end
 
+  # app/views/manifestations/index.text.ruby テンプレートを使用して、
+  # すべての書誌を1つのTSVファイルにエクスポートします。
+  # メモリ使用量を抑えるため、batch_size 件ずつテンプレートを描画してファイルに追記します。
+  # @param [String, Pathname] path 出力先のファイルパス
+  # @param [User] user エクスポートを実行するユーザ（権限による項目・所蔵の絞り込みに使用）
+  # @param [Integer] batch_size 1回の描画で処理する書誌の件数
+  # @return [Pathname] 出力したファイルのパス
+  def self.export_to_tsv_file(path, user: nil, batch_size: 1000)
+    role_name = user&.role&.name || "Guest"
+
+    # コンパイル済みテンプレートを再利用できるよう、コントローラのビュークラスを使用する
+    view = ManifestationsController.view_context_class.new(
+      ActionView::LookupContext.new(ManifestationsController.view_paths),
+      {},
+      nil
+    )
+    # テンプレートが参照する current_user / current_user_role_name をコントローラなしで解決する
+    view.define_singleton_method(:current_user) { user }
+    view.define_singleton_method(:current_user_role_name) { role_name }
+
+    render_batch = lambda do |manifestations, skip_header|
+      view.assign(manifestations: manifestations)
+      view.render(
+        template: "manifestations/index", formats: [ :text ], handlers: [ :ruby ],
+        locals: { skip_header: skip_header }
+      )
+    end
+
+    path = Pathname.new(path)
+    File.open(path, "w") do |file|
+      header_written = false
+      Manifestation.in_batches(of: batch_size) do |batch|
+        file.write render_batch.call(batch.order(:id), header_written)
+        header_written = true
+      end
+      # 書誌が1件もない場合もヘッダ行は出力する
+      file.write render_batch.call(Manifestation.none, false) unless header_written
+    end
+    path
+  end
+
   def root_series_statement
     series_statements.find_by(root_manifestation_id: id)
   end
 
   def isbn_characters
     isbn_records.pluck(:body).map { |i|
-      isbn10 = isbn13 = isbn10_dash = isbn13_dash = nil
+      isbn10_dash = isbn13_dash = nil
       isbn10 = Lisbn.new(i).isbn10
       isbn13 = Lisbn.new(i).isbn13
       isbn10_dash = Lisbn.new(isbn10).isbn_with_dash if isbn10
@@ -728,13 +783,12 @@ class Manifestation < ApplicationRecord
 
   def set_custom_property(row)
     ManifestationCustomProperty.find_each do |property|
-      if row[property]
-        custom_value = ManifestationCustomValue.new(
-          manifestation: self,
-          manifestation_custom_property: property,
-          value: row[property]
-        )
-      end
+      next unless row[property]
+
+      manifestation_custom_values.create!(
+        manifestation_custom_property: property,
+        value: row[property]
+      )
     end
   end
 

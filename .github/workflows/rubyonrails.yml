@@ -39,8 +39,8 @@ jobs:
       - name: Install pnpm
         uses: pnpm/setup@v3
         with:
-          version: 12.18.0
-          runtime: node@24
+          version: 12.29.0
+          runtime: node@26
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

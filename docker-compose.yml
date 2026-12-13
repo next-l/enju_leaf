@@ -10,14 +10,26 @@ x-app: &app
     - .env
   environment:
     no_proxy: localhost,web,queue,solr,tika
+    HOME: /tmp
   image: ghcr.io/next-l/enju_leaf:latest
   networks:
     internal:
+  read_only: true
+  tmpfs:
+    - /tmp
+    - /enju/log:uid=1000
+    - /enju/tmp:uid=1000
   volumes:
-    - ./:/enju
+    - ./:/enju:ro
+    - ./app/assets/builds:/enju/app/assets/builds
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
   depends_on:
     - solr
     - postgres
+  mem_limit: 2g
   restart: always
 
 services:

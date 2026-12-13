@@ -4,7 +4,7 @@ module EnjuNii
 
     module ClassMethods
       def import_from_cinii_books(options)
-        lisbn = ncid = nil
+        lisbn = ncid = manifestation = nil
 
         if options[:ncid]
           ncid = options[:ncid]
@@ -87,13 +87,15 @@ module EnjuNii
             manifestation.creators = creator_patrons
             subjects = get_cinii_subjects(doc)
             subject_heading_type = SubjectHeadingType.find_or_create_by!(name: "bsh")
+            existing_subjects = Subject.where(term: subjects.map { |term| term[:term] }).index_by(&:term)
+            concept_subject_type = SubjectType.find_or_create_by!(name: "concept")
             subjects.each do |term|
-              subject = Subject.find_by(term: term[:term])
+              subject = existing_subjects[term[:term]]
               unless subject
                 subject = Subject.new(term)
                 subject.subject_heading_type = subject_heading_type
-                subject_type = SubjectType.find_or_create_by!(name: "concept")
-                subject.subject_type = subject_type
+                subject.subject_type = concept_subject_type
+                existing_subjects[term[:term]] = subject
               end
               manifestation.subjects << subject
             end
@@ -105,8 +107,6 @@ module EnjuNii
 
       def search_cinii_book(query, options = {})
         options = { p: 1, count: 10, raw: false }.merge(options)
-        doc = nil
-        results = {}
         startrecord = options[:idx].to_i
         if startrecord == 0
           startrecord = 1
@@ -122,6 +122,8 @@ module EnjuNii
       end
 
       def return_rdf(isbn: nil, ncid: nil)
+        rss = nil
+
         if ncid
           rss = self.search_cinii_opensearch(ncid: ncid)
         elsif isbn
@@ -130,6 +132,8 @@ module EnjuNii
             rss = self.search_cinii_opensearch(isbn: cinii_normalize_isbn(isbn))
           end
         end
+
+        return unless rss
 
         if rss.items.first
           conn = Faraday.new("#{rss.items.first.link}.rdf") do |faraday|
