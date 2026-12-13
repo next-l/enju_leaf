@@ -145,6 +145,24 @@ describe Manifestation, solr: true do
     # end
   end
 
+  context ".export_to_tsv_file" do
+    let(:path) { Rails.root.join("tmp", "manifestation_export_spec.tsv") }
+
+    after { FileUtils.rm_f(path) }
+
+    it "should export all manifestations to a TSV file using the index.text template" do
+      expect(Manifestation.export_to_tsv_file(path)).to eq path
+      csv = CSV.read(path, headers: true, col_sep: "\t")
+      expect(csv["manifestation_id"].compact.map(&:to_i).uniq).to match_array Manifestation.pluck(:id)
+      expect(File.read(path)).to eq Manifestation.export(role: "Guest")
+    end
+
+    it "should export columns according to the user's role" do
+      Manifestation.export_to_tsv_file(path, user: users(:librarian1), batch_size: 3)
+      expect(File.read(path)).to eq Manifestation.export(role: "Librarian")
+    end
+  end
+
   context ".export" do
     it "should export a header line" do
       lines = Manifestation.export
