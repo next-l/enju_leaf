@@ -30,9 +30,8 @@ x-app: &app
   restart: always
 
 x-app-env: &app-env
-  environment:
-    no_proxy: localhost,web,queue,solr,tika
-    HOME: /tmp
+  no_proxy: localhost,web,queue,solr,tika
+  HOME: /tmp
 
 services:
   web:
