@@ -700,29 +700,6 @@ class Manifestation < ApplicationRecord
     record
   end
 
-  # TSVでのエクスポート
-  # @param [String] role 権限
-  # @param [String] col_sep 区切り文字
-  def self.export(role: "Guest", col_sep: "\t")
-    file = Tempfile.create("manifestation_export") do |f|
-      f.write (Manifestation.csv_header(role: role) + Item.csv_header(role: role)).to_csv(col_sep: col_sep)
-      Manifestation.find_each do |manifestation|
-        if manifestation.items.exists?
-          manifestation.items.each do |item|
-            f.write (manifestation.to_hash(role: role).values + item.to_hash(role: role).values).to_csv(col_sep: col_sep)
-          end
-        else
-          f.write manifestation.to_hash(role: role).values.to_csv(col_sep: col_sep)
-        end
-      end
-
-      f.rewind
-      f.read
-    end
-
-    file
-  end
-
   # app/views/manifestations/index.text.ruby テンプレートを使用して、
   # すべての書誌を1つのTSVファイルにエクスポートします。
   # メモリ使用量を抑えるため、batch_size 件ずつテンプレートを描画してファイルに追記します。
