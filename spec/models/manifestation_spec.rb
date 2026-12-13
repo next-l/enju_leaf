@@ -146,26 +146,25 @@ describe Manifestation, solr: true do
   end
 
   context ".export_to_tsv_file" do
-    let(:path) { Rails.root.join("tmp", "manifestation_export_spec.tsv") }
+    def export_tsv(user: nil, batch_size: 1000)
+      Tempfile.create([ "manifestation_export", ".tsv" ]) do |file|
+        file.close
+        expect(Manifestation.export_to_tsv_file(file.path, user: user, batch_size: batch_size)).to eq Pathname.new(file.path)
+        File.read(file.path)
+      end
+    end
 
-    after { FileUtils.rm_f(path) }
-
-    it "should export all manifestations to a TSV file using the index.text template" do
-      expect(Manifestation.export_to_tsv_file(path)).to eq path
-      csv = CSV.read(path, headers: true, col_sep: "\t")
+    it "should export all manifestations" do
+      csv = CSV.parse(export_tsv, headers: true, col_sep: "\t")
       expect(csv["manifestation_id"].compact.map(&:to_i).uniq).to match_array Manifestation.pluck(:id)
-      expect(File.read(path)).to eq Manifestation.export(role: "Guest")
     end
 
-    it "should export columns according to the user's role" do
-      Manifestation.export_to_tsv_file(path, user: users(:librarian1), batch_size: 3)
-      expect(File.read(path)).to eq Manifestation.export(role: "Librarian")
+    it "should not depend on batch_size" do
+      expect(export_tsv(user: users(:librarian1), batch_size: 3)).to eq export_tsv(user: users(:librarian1))
     end
-  end
 
-  context ".export" do
     it "should export a header line" do
-      lines = Manifestation.export
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["manifestation_id"].compact).not_to be_empty
       expect(csv["manifestation_identifier"].compact).not_to be_empty
@@ -195,7 +194,7 @@ describe Manifestation, solr: true do
 
     it "should export edition fields" do
       manifestation = FactoryBot.create(:manifestation, edition: 2, edition_string: "Revised Ed.")
-      lines = Manifestation.export
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["edition"].compact).not_to be_empty
       expect(csv["edition_string"].compact).not_to be_empty
@@ -206,7 +205,7 @@ describe Manifestation, solr: true do
 
     it "should export title_transcription fields" do
       manifestation = FactoryBot.create(:manifestation, title_transcription: "Transcripted title")
-      lines = Manifestation.export
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["title_transcription"].compact).not_to be_empty
       m = csv.find { |row| row["manifestation_id"].to_i == manifestation.id }
@@ -215,7 +214,7 @@ describe Manifestation, solr: true do
 
     it "should export volume fields" do
       manifestation = FactoryBot.create(:manifestation, volume_number: 15, volume_number_string: "Vol.15")
-      lines = Manifestation.export
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["volume_number"].compact).not_to be_empty
       expect(csv["volume_number_string"].compact).not_to be_empty
@@ -228,7 +227,7 @@ describe Manifestation, solr: true do
       manifestation = FactoryBot.create(:manifestation)
       manifestation.isbn_records.create(body: "978-4043898039")
       manifestation.isbn_records.create(body: "978-4840239219")
-      lines = Manifestation.export()
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       m = csv.find { |row| row["manifestation_id"].to_i == manifestation.id }
       expect(m["isbn"].split('//').sort).to eq [ '9784043898039', '9784840239219' ]
@@ -237,13 +236,13 @@ describe Manifestation, solr: true do
 
     it "should respect the role of the user" do
       FactoryBot.create(:item, bookstore_id: 1, price: 100, budget_type_id: 1)
-      lines = Manifestation.export(role: 'Guest')
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["bookstore"].compact).to be_empty
       expect(csv["item_price"].compact).to be_empty
       expect(csv["budget_type"].compact).to be_empty
 
-      lines = Manifestation.export(role: 'Librarian')
+      lines = export_tsv(user: users(:librarian1))
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["bookstore"].compact).not_to be_empty
       expect(csv["item_price"].compact).not_to be_empty
@@ -257,7 +256,7 @@ describe Manifestation, solr: true do
         note: "test\ntest"
       )
       FactoryBot.create(:item, manifestation: manifestation, note: "test\ntest")
-      lines = Manifestation.export
+      lines = export_tsv
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       expect(csv["abstract"].compact).not_to be_empty
       expect(csv["description"].compact).not_to be_empty
@@ -274,7 +273,7 @@ describe Manifestation, solr: true do
       item = FactoryBot.create(:item)
       item.item_custom_values << FactoryBot.build(:item_custom_value)
       item.manifestation.manifestation_custom_values << FactoryBot.build(:manifestation_custom_value)
-      lines = Manifestation.export(role: 'Librarian')
+      lines = export_tsv(user: users(:librarian1))
       csv = CSV.parse(lines, headers: true, col_sep: "\t")
       m = csv.find { |row| row["manifestation_id"].to_i == item.manifestation.id }
       item.item_custom_values.each do |custom_value|
