@@ -37,7 +37,11 @@ class UserImportFile < ApplicationRecord
       raise "username column is not found"
     end
 
-    rows.each do |row|
+    data_rows = rows.to_a
+    default_role = Role.find(2) # User
+    roles_by_name = Role.where(name: data_rows.filter_map { |row| row["role"] }.uniq).index_by(&:name)
+
+    data_rows.each do |row|
       row_num += 1
       import_result = UserImportResult.create!(
         user_import_file_id: id, body: row.fields.join("\t")
@@ -53,7 +57,7 @@ class UserImportFile < ApplicationRecord
       else
         new_user = User.new(
           username: username,
-          role: Role.find_by(name: row["role"])
+          role: roles_by_name[row["role"]]
         )
         if new_user.role
           unless user.has_role?(new_user.role.name)
@@ -61,7 +65,7 @@ class UserImportFile < ApplicationRecord
             next
           end
         else
-          new_user.role = Role.find(2) # User
+          new_user.role = default_role
         end
         new_user.assign_attributes(set_user_params(row))
 
@@ -139,6 +143,11 @@ class UserImportFile < ApplicationRecord
       username = row["username"]
       new_user = User.find_by(username: username)
       if new_user.try(:profile)
+        unless modifiable_by_importer?(new_user)
+          num[:failed] += 1
+          next
+        end
+
         new_user.assign_attributes(set_user_params(row))
         new_user.password = row["password"] if row["password"].to_s.strip.present?
         new_user.profile.assign_attributes(set_profile_params(row))
@@ -250,6 +259,16 @@ class UserImportFile < ApplicationRecord
 
   private
 
+  # インポートを実行したユーザが対象ユーザを更新できるかを返します。
+  # 図書館員・管理者の更新は管理者のみ可能です。
+  # @param [User] target 更新対象のユーザ
+  def modifiable_by_importer?(target)
+    return false unless user
+    return true if user.has_role?("Administrator")
+
+    !target.has_role?("Librarian")
+  end
+
   # ユーザ情報のパラメータを設定します。
   # @param [Hash] row 利用者情報のハッシュ
   def set_user_params(row)
@@ -311,7 +330,6 @@ end
 # ## Schema Information
 #
 # Table name: `user_import_files`
-# Database name: `primary`
 #
 # ### Columns
 #

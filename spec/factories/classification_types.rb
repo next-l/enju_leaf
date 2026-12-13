@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :classification_type do |f|
-    f.sequence(:name) {|n| "classification_type_#{n}"}
+    f.sequence(:name) { |n| "classification_type_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `classification_types`
-# Database name: `primary`
 #
 # ### Columns
 #

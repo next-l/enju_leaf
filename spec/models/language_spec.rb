@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe Language do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `languages`
-# Database name: `primary`
 #
 # ### Columns
 #

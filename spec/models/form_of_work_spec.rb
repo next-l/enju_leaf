@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe FormOfWork do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `form_of_works`
-# Database name: `primary`
 #
 # ### Columns
 #

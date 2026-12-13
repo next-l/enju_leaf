@@ -1,8 +1,8 @@
 FactoryBot.define do
   factory :profile, class: Profile do |f|
-    f.user_group_id {UserGroup.first.id}
-    f.required_role_id {Role.where(name: 'User').first.id}
-    f.sequence(:user_number) {|n| "user_number_#{n}"}
+    f.user_group_id { UserGroup.first.id }
+    f.required_role_id { Role.where(name: 'User').first.id }
+    f.sequence(:user_number) { |n| "user_number_#{n}" }
     f.library_id { 2 }
     f.locale { "ja" }
   end
@@ -11,7 +11,6 @@ end
 # ## Schema Information
 #
 # Table name: `profiles`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -27,11 +26,11 @@ end
 # **`locale`**                    | `string`           |
 # **`note`**                      | `text`             |
 # **`save_checkout_history`**     | `boolean`          | `default(FALSE), not null`
-# **`share_bookmarks`**           | `boolean`          |
+# **`share_bookmarks`**           | `boolean`          | `default(FALSE), not null`
 # **`user_number`**               | `string`           |
 # **`created_at`**                | `datetime`         | `not null`
 # **`updated_at`**                | `datetime`         | `not null`
-# **`library_id`**                | `bigint`           |
+# **`library_id`**                | `bigint`           | `not null`
 # **`required_role_id`**          | `bigint`           |
 # **`user_group_id`**             | `bigint`           |
 #
@@ -48,6 +47,8 @@ end
 #
 # ### Foreign Keys
 #
+# * `fk_rails_...`:
+#     * **`library_id => libraries.id`**
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
 #

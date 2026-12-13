@@ -1,20 +1,6 @@
-FactoryBot.define do
-  factory :series_statement do
-    sequence(:original_title) {|n| "series_statement_#{n}"}
-    sequence(:creator_string) {|n| "シリーズの著者 #{n}" }
-  end
-
-  factory :series_statement_serial, class: SeriesStatement do
-    sequence(:original_title) {|n| "series_statement_serial_#{n}" }
-    #f.root_manifestation_id{FactoryBot.create(:manifestation_serial).id}
-    series_master {true}
-  end
-end
-
 # ## Schema Information
 #
 # Table name: `series_statements`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -25,9 +11,9 @@ end
 # **`note`**                                | `text`             |
 # **`numbering`**                           | `text`             |
 # **`numbering_subseries`**                 | `text`             |
-# **`original_title`**                      | `text`             |
+# **`original_title`**                      | `text`             | `not null`
 # **`position`**                            | `integer`          |
-# **`series_master`**                       | `boolean`          |
+# **`series_master`**                       | `boolean`          | `default(FALSE), not null`
 # **`series_statement_identifier`**         | `string`           |
 # **`title_alternative`**                   | `text`             |
 # **`title_subseries`**                     | `text`             |
@@ -49,3 +35,15 @@ end
 # * `index_series_statements_on_series_statement_identifier`:
 #     * **`series_statement_identifier`**
 #
+FactoryBot.define do
+  factory :series_statement do
+    sequence(:original_title) { |n| "series_statement_#{n}" }
+    sequence(:creator_string) { |n| "シリーズの著者 #{n}" }
+  end
+
+  factory :series_statement_serial, class: SeriesStatement do
+    sequence(:original_title) { |n| "series_statement_serial_#{n}" }
+    # f.root_manifestation_id{FactoryBot.create(:manifestation_serial).id}
+    series_master { true }
+  end
+end

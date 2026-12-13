@@ -1,17 +1,16 @@
 FactoryBot.define do
   factory :event do |f|
-    f.sequence(:name) {|n| "event_#{n}"}
-    f.start_at {Time.zone.now}
-    f.end_at {1.hour.from_now}
-    f.library_id {FactoryBot.create(:library).id}
-    f.event_category_id {FactoryBot.create(:event_category).id}
+    f.sequence(:name) { |n| "event_#{n}" }
+    f.start_at { Time.zone.now }
+    f.end_at { 1.hour.from_now }
+    f.library_id { FactoryBot.create(:library).id }
+    f.event_category_id { FactoryBot.create(:event_category).id }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `events`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -43,4 +42,6 @@ end
 #
 # * `fk_rails_...`:
 #     * **`event_category_id => event_categories.id`**
+# * `fk_rails_...`:
+#     * **`library_id => libraries.id`**
 #

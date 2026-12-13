@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe MediumOfPerformance do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `medium_of_performances`
-# Database name: `primary`
 #
 # ### Columns
 #

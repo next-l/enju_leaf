@@ -15,7 +15,6 @@ two:
 # ## Schema Information
 #
 # Table name: `event_import_results`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -26,5 +25,10 @@ two:
 # **`created_at`**            | `datetime`         | `not null`
 # **`updated_at`**            | `datetime`         | `not null`
 # **`event_id`**              | `bigint`           |
-# **`event_import_file_id`**  | `bigint`           |
+# **`event_import_file_id`**  | `bigint`           | `not null`
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`event_import_file_id => event_import_files.id`**
 #

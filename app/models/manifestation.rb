@@ -1,6 +1,5 @@
 class Manifestation < ApplicationRecord
   include EnjuCirculation::EnjuManifestation
-  include EnjuSubject::EnjuManifestation
   include EnjuNdl::EnjuManifestation
   include EnjuNii::EnjuManifestation
   include EnjuLoc::EnjuManifestation
@@ -41,6 +40,8 @@ class Manifestation < ApplicationRecord
   has_one :ncid_record, dependent: :destroy
   has_one :lccn_record, dependent: :destroy
   has_one :ndl_bib_id_record, dependent: :destroy
+  has_many :subjects, dependent: :destroy
+  has_many :classifications, dependent: :destroy
 
   accepts_nested_attributes_for :creators, allow_destroy: true, reject_if: :all_blank
   accepts_nested_attributes_for :contributors, allow_destroy: true, reject_if: :all_blank
@@ -54,6 +55,8 @@ class Manifestation < ApplicationRecord
   accepts_nested_attributes_for :lccn_record, allow_destroy: true, reject_if: :all_blank
   accepts_nested_attributes_for :isbn_records, allow_destroy: true, reject_if: :all_blank
   accepts_nested_attributes_for :issn_records, allow_destroy: true, reject_if: :all_blank
+  accepts_nested_attributes_for :subjects, allow_destroy: true, reject_if: :all_blank
+  accepts_nested_attributes_for :classifications, allow_destroy: true, reject_if: :all_blank
 
   searchable do
     text :title, default_boost: 2 do
@@ -231,8 +234,19 @@ class Manifestation < ApplicationRecord
     end
     time :acquired_at
     string :agent_id, multiple: true do
-      creators.map { |a| a.id }
+      creators.pluck(:id)
     end
+
+    text :subject do
+      subjects.map { |s| [ s.term, s.term_transcription ] }.flatten.compact
+    end
+    string :subject, multiple: true do
+      subjects.map { |s| [ s.term, s.term_transcription ] }.flatten.compact
+    end
+    string :classification, multiple: true do
+      classifications.map { |c| "#{c.classification_type.name}_#{c.category}" }
+    end
+    integer :subject_ids, multiple: true
   end
 
   has_one_attached :attachment
@@ -255,8 +269,11 @@ class Manifestation < ApplicationRecord
     attachment.purge if delete_attachment == "1"
   end
   after_create :clear_cached_numdocs
-  after_destroy :index_series_statement
   after_save :index_series_statement
+  after_save :subject_index!
+  after_destroy :index_series_statement
+  after_destroy :subject_index!
+
   after_touch do |manifestation|
     manifestation.index
     manifestation.index_series_statement
@@ -473,7 +490,7 @@ class Manifestation < ApplicationRecord
   end
 
   def set_agent_role_type(agent_lists, options = { scope: :creator })
-    agent_lists.each do |agent_list|
+    agent_types = agent_lists.filter_map do |agent_list|
       name_and_role = agent_list[:full_name].split("||")
       if agent_list[:agent_identifier].present?
         agent = Agent.find_by(agent_identifier: agent_list[:agent_identifier])
@@ -486,21 +503,36 @@ class Manifestation < ApplicationRecord
       case options[:scope]
       when :creator
         type = "author" if type.blank?
-        role_type = CreateType.find_by(name: type)
-        create = Create.find_by(work_id: id, agent_id: agent.id)
-        if create
-          create.create_type = role_type
-          create.save(validate: false)
-        end
       when :publisher
-        type = "publisher" if role_type.blank?
-        produce = Produce.find_by(manifestation_id: id, agent_id: agent.id)
-        if produce
-          produce.produce_type = ProduceType.find_by(name: type)
-          produce.save(validate: false)
-        end
+        type = "publisher" if type.blank?
       else
         raise "#{options[:scope]} is not supported!"
+      end
+
+      [ agent, type ]
+    end
+    return if agent_types.empty?
+
+    case options[:scope]
+    when :creator
+      role_types = CreateType.where(name: agent_types.map(&:last).uniq).index_by(&:name)
+      creates = Create.where(work_id: id, agent_id: agent_types.map { |agent, _type| agent.id }).index_by(&:agent_id)
+      agent_types.each do |agent, type|
+        create = creates[agent.id]
+        next unless create
+
+        create.create_type = role_types[type]
+        create.save(validate: false)
+      end
+    when :publisher
+      produce_types = ProduceType.where(name: agent_types.map(&:last).uniq).index_by(&:name)
+      produces = Produce.where(manifestation_id: id, agent_id: agent_types.map { |agent, _type| agent.id }).index_by(&:agent_id)
+      agent_types.each do |agent, type|
+        produce = produces[agent.id]
+        next unless produce
+
+        produce.produce_type = produce_types[type]
+        produce.save(validate: false)
       end
     end
   end
@@ -653,13 +685,11 @@ class Manifestation < ApplicationRecord
       end
     end
 
-    if defined?(EnjuSubject)
-      SubjectHeadingType.find_each do |type|
-        record[:"subject:#{type.name}"] = subjects.where(subject_heading_type: type).pluck(:term).join("//")
-      end
-      ClassificationType.find_each do |type|
-        record[:"classification:#{type.name}"] = classifications.where(classification_type: type).pluck(:category).map(&:to_s).join("//")
-      end
+    SubjectHeadingType.find_each do |type|
+      record[:"subject:#{type.name}"] = subjects.where(subject_heading_type: type).pluck(:term).join("//")
+    end
+    ClassificationType.find_each do |type|
+      record[:"classification:#{type.name}"] = classifications.where(classification_type: type).pluck(:category).map(&:to_s).join("//")
     end
 
     record["doi"] = doi_record&.body
@@ -700,7 +730,7 @@ class Manifestation < ApplicationRecord
 
   def isbn_characters
     isbn_records.pluck(:body).map { |i|
-      isbn10 = isbn13 = isbn10_dash = isbn13_dash = nil
+      isbn10_dash = isbn13_dash = nil
       isbn10 = Lisbn.new(i).isbn10
       isbn13 = Lisbn.new(i).isbn13
       isbn10_dash = Lisbn.new(isbn10).isbn_with_dash if isbn10
@@ -713,21 +743,28 @@ class Manifestation < ApplicationRecord
 
   def set_custom_property(row)
     ManifestationCustomProperty.find_each do |property|
-      if row[property]
-        custom_value = ManifestationCustomValue.new(
-          manifestation: self,
-          manifestation_custom_property: property,
-          value: row[property]
-        )
-      end
+      next unless row[property]
+
+      ManifestationCustomValue.new(
+        manifestation: self,
+        manifestation_custom_property: property,
+        value: row[property]
+      )
     end
+  end
+
+  private
+
+  def subject_index!
+    subjects.map(&:index)
+    classifications.map(&:index)
+    Sunspot.commit
   end
 end
 
 # ## Schema Information
 #
 # Table name: `manifestations`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -751,7 +788,7 @@ end
 # **`end_page`**                         | `integer`          |
 # **`extent`**                           | `text`             |
 # **`fulltext`**                         | `text`             |
-# **`fulltext_content`**                 | `boolean`          |
+# **`fulltext_content`**                 | `boolean`          | `default(FALSE), not null`
 # **`height`**                           | `integer`          |
 # **`issue_number`**                     | `integer`          |
 # **`issue_number_string`**              | `string`           |
@@ -765,8 +802,7 @@ end
 # **`pub_date`**                         | `string`           |
 # **`publication_place`**                | `text`             |
 # **`repository_content`**               | `boolean`          | `default(FALSE), not null`
-# **`required_score`**                   | `integer`          | `default(0), not null`
-# **`serial`**                           | `boolean`          |
+# **`serial`**                           | `boolean`          | `default(FALSE), not null`
 # **`serial_number`**                    | `integer`          |
 # **`serial_number_string`**             | `string`           |
 # **`start_page`**                       | `integer`          |
@@ -804,6 +840,16 @@ end
 #
 # ### Foreign Keys
 #
+# * `fk_rails_...`:
+#     * **`carrier_type_id => carrier_types.id`**
+# * `fk_rails_...`:
+#     * **`content_type_id => content_types.id`**
+# * `fk_rails_...`:
+#     * **`frequency_id => frequencies.id`**
+# * `fk_rails_...`:
+#     * **`language_id => languages.id`**
+# * `fk_rails_...`:
+#     * **`nii_type_id => nii_types.id`**
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
 #

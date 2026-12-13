@@ -4,15 +4,14 @@ describe Shelf do
   fixtures :all
 
   it "should respond to web_shelf" do
-    shelves(:shelf_00001).web_shelf?.should be_truthy
-    shelves(:shelf_00002).web_shelf?.should_not be_truthy
+    expect(shelves(:shelf_00001).web_shelf?).to be_truthy
+    expect(shelves(:shelf_00002).web_shelf?).not_to be_truthy
   end
 end
 
 # ## Schema Information
 #
 # Table name: `shelves`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -35,4 +34,9 @@ end
 #     * **`library_id`**
 # * `index_shelves_on_lower_name` (_unique_):
 #     * **`lower((name)::text)`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`library_id => libraries.id`**
 #

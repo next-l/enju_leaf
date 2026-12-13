@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe CirculationStatus do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `circulation_statuses`
-# Database name: `primary`
 #
 # ### Columns
 #

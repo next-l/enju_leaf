@@ -1,12 +1,6 @@
-class Place < ApplicationRecord
-  has_many :events, dependent: :destroy
-  validates :term, presence: true
-end
-
 # ## Schema Information
 #
 # Table name: `places`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -16,7 +10,7 @@ end
 # **`city`**        | `text`             |
 # **`latitude`**    | `float`            |
 # **`longitude`**   | `float`            |
-# **`term`**        | `string`           |
+# **`term`**        | `string`           | `not null`
 # **`created_at`**  | `datetime`         | `not null`
 # **`updated_at`**  | `datetime`         | `not null`
 # **`country_id`**  | `bigint`           |
@@ -28,3 +22,7 @@ end
 # * `index_places_on_term`:
 #     * **`term`**
 #
+class Place < ApplicationRecord
+  has_many :events, dependent: :destroy
+  validates :term, presence: true
+end

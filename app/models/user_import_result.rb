@@ -9,7 +9,6 @@ end
 # ## Schema Information
 #
 # Table name: `user_import_results`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -21,7 +20,7 @@ end
 # **`created_at`**           | `datetime`         | `not null`
 # **`updated_at`**           | `datetime`         | `not null`
 # **`user_id`**              | `bigint`           |
-# **`user_import_file_id`**  | `bigint`           |
+# **`user_import_file_id`**  | `bigint`           | `not null`
 #
 # ### Indexes
 #
@@ -29,4 +28,9 @@ end
 #     * **`user_id`**
 # * `index_user_import_results_on_user_import_file_id`:
 #     * **`user_import_file_id`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`user_import_file_id => user_import_files.id`**
 #

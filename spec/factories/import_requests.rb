@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :import_request do
-    sequence(:isbn) {|n| "isbn_#{n}"}
+    sequence(:isbn) { |n| "isbn_#{n}" }
     association :user, factory: :librarian
   end
 end
@@ -8,7 +8,6 @@ end
 # ## Schema Information
 #
 # Table name: `import_requests`
-# Database name: `primary`
 #
 # ### Columns
 #

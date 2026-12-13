@@ -1,22 +1,21 @@
 FactoryBot.define do
   factory :manifestation do |f|
-    f.sequence(:original_title) {|n| "manifestation_title_#{n}"}
-    f.carrier_type_id {CarrierType.find(1).id}
+    f.sequence(:original_title) { |n| "manifestation_title_#{n}" }
+    f.carrier_type_id { CarrierType.find(1).id }
   end
 
   factory :manifestation_serial, class: Manifestation do |f|
-    f.sequence(:original_title) {|n| "manifestation_title_#{n}"}
-    f.carrier_type_id {CarrierType.find(1).id}
-    f.language_id {Language.find(1).id}
-    f.serial {true}
-    f.series_statements {[ FactoryBot.create(:series_statement_serial) ]}
+    f.sequence(:original_title) { |n| "manifestation_title_#{n}" }
+    f.carrier_type_id { CarrierType.find(1).id }
+    f.language_id { Language.find(1).id }
+    f.serial { true }
+    f.series_statements { [ FactoryBot.create(:series_statement_serial) ] }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `manifestations`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -40,7 +39,7 @@ end
 # **`end_page`**                         | `integer`          |
 # **`extent`**                           | `text`             |
 # **`fulltext`**                         | `text`             |
-# **`fulltext_content`**                 | `boolean`          |
+# **`fulltext_content`**                 | `boolean`          | `default(FALSE), not null`
 # **`height`**                           | `integer`          |
 # **`issue_number`**                     | `integer`          |
 # **`issue_number_string`**              | `string`           |
@@ -54,8 +53,7 @@ end
 # **`pub_date`**                         | `string`           |
 # **`publication_place`**                | `text`             |
 # **`repository_content`**               | `boolean`          | `default(FALSE), not null`
-# **`required_score`**                   | `integer`          | `default(0), not null`
-# **`serial`**                           | `boolean`          |
+# **`serial`**                           | `boolean`          | `default(FALSE), not null`
 # **`serial_number`**                    | `integer`          |
 # **`serial_number_string`**             | `string`           |
 # **`start_page`**                       | `integer`          |
@@ -93,6 +91,16 @@ end
 #
 # ### Foreign Keys
 #
+# * `fk_rails_...`:
+#     * **`carrier_type_id => carrier_types.id`**
+# * `fk_rails_...`:
+#     * **`content_type_id => content_types.id`**
+# * `fk_rails_...`:
+#     * **`frequency_id => frequencies.id`**
+# * `fk_rails_...`:
+#     * **`language_id => languages.id`**
+# * `fk_rails_...`:
+#     * **`nii_type_id => nii_types.id`**
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
 #

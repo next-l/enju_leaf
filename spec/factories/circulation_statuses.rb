@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :circulation_status do |f|
-    f.sequence(:name) {|n| "circulation_status_#{n}"}
+    f.sequence(:name) { |n| "circulation_status_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `circulation_statuses`
-# Database name: `primary`
 #
 # ### Columns
 #

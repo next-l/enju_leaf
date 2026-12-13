@@ -5,14 +5,13 @@ describe SeriesStatement do
 
   it "should create manifestation" do
     series_statement = FactoryBot.create(:series_statement)
-    series_statement.root_manifestation.should be_nil
+    expect(series_statement.root_manifestation).to be_nil
   end
 end
 
 # ## Schema Information
 #
 # Table name: `series_statements`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -23,9 +22,9 @@ end
 # **`note`**                                | `text`             |
 # **`numbering`**                           | `text`             |
 # **`numbering_subseries`**                 | `text`             |
-# **`original_title`**                      | `text`             |
+# **`original_title`**                      | `text`             | `not null`
 # **`position`**                            | `integer`          |
-# **`series_master`**                       | `boolean`          |
+# **`series_master`**                       | `boolean`          | `default(FALSE), not null`
 # **`series_statement_identifier`**         | `string`           |
 # **`title_alternative`**                   | `text`             |
 # **`title_subseries`**                     | `text`             |
@@ -47,3 +46,13 @@ end
 # * `index_series_statements_on_series_statement_identifier`:
 #     * **`series_statement_identifier`**
 #
+require 'rails_helper'
+
+describe SeriesStatement do
+  fixtures :all
+
+  it "should create manifestation" do
+    series_statement = FactoryBot.create(:series_statement)
+    series_statement.root_manifestation.should be_nil
+  end
+end

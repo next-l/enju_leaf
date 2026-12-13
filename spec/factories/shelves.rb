@@ -1,14 +1,13 @@
 FactoryBot.define do
   factory :shelf do |f|
-    f.sequence(:name) {|n| "shelf_#{n}"}
-    f.library_id {FactoryBot.create(:library).id}
+    f.sequence(:name) { |n| "shelf_#{n}" }
+    f.library_id { FactoryBot.create(:library).id }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `shelves`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -31,4 +30,9 @@ end
 #     * **`library_id`**
 # * `index_shelves_on_lower_name` (_unique_):
 #     * **`lower((name)::text)`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`library_id => libraries.id`**
 #

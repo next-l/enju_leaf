@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe CheckoutType do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `checkout_types`
-# Database name: `primary`
 #
 # ### Columns
 #

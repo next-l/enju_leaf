@@ -5,16 +5,13 @@ module EnjuLoc
     included do
       def self.loc_search(query, options = {})
         options = {}.merge(options)
-        doc = nil
-        results = {}
         startrecord = options[:idx].to_i
         if startrecord == 0
           startrecord = 1
         end
-        url = LOC_SRU_BASEURL + "?operation=searchRetrieve&version=1.1&=query=#{URI.escape(query)}"
+        url = CGI.encode("#{LOC_SRU_BASEURL}?operation=searchRetrieve&version=1.1&=query=#{query}")
         cont = Faraday.get(url).body
-        parser = LibXML::XML::Parser.string(cont)
-        doc = parser.parse
+        Nokogiri::XML.parse(cont)
       end
 
       def self.import_record_from_loc_isbn(options)
@@ -80,7 +77,11 @@ module EnjuLoc
         note = get_mods_note(doc)
         frequency = get_mods_frequency(doc)
         issuance = doc.at("//mods:issuance", NS).try(:content)
-        is_serial = true if issuance == "serial"
+        if issuance == "serial"
+          is_serial = true
+        else
+          is_serial = false
+        end
         statement_of_responsibility = get_mods_statement_of_responsibility(doc)
         access_address = get_mods_access_address(doc)
         publication_place = get_mods_publication_place(doc)
@@ -151,40 +152,42 @@ module EnjuLoc
       def self.create_loc_subject_related_elements(doc, manifestation)
         subjects = get_mods_subjects(doc)
         classifications = get_mods_classifications(doc)
-        if defined?(EnjuSubject)
-          subject_heading_type = SubjectHeadingType.find_by(name: "lcsh") || SubjectHeadingType.create!(name: "lcsh")
-          subjects.each do |term|
-            subject = Subject.find_by(term: term[:term])
-            unless subject
-              subject = Subject.new(term)
-              subject.subject_heading_type = subject_heading_type
-              subject.subject_type = SubjectType.find_by(name: "concept") || SubjectType.create!(name: "concept")
-            end
-            manifestation.subjects << subject
+        subject_heading_type = SubjectHeadingType.find_by(name: "lcsh") || SubjectHeadingType.create!(name: "lcsh")
+        existing_subjects = Subject.where(term: subjects.map { |term| term[:term] }).index_by(&:term)
+        concept_subject_type = SubjectType.find_by(name: "concept") || SubjectType.create!(name: "concept")
+        subjects.each do |term|
+          subject = existing_subjects[term[:term]]
+          unless subject
+            subject = Subject.new(term)
+            subject.subject_heading_type = subject_heading_type
+            subject.subject_type = concept_subject_type
+            existing_subjects[term[:term]] = subject
           end
-          if classifications
-            classification_type = ClassificationType.find_by(name: "ddc") || ClassificationType.create!(name: "ddc")
-            classifications.each do |ddc|
-              classification = Classification.find_by(category: ddc)
-              unless classification
-                classification = Classification.new(category: ddc)
-                classification.classification_type = classification_type
-              end
-              manifestation.classifications << classification
+          manifestation.subjects << subject
+        end
+        if classifications
+          classification_type = ClassificationType.find_by(name: "ddc") || ClassificationType.create!(name: "ddc")
+          existing_classifications = Classification.where(category: classifications).index_by(&:category)
+          classifications.each do |ddc|
+            classification = existing_classifications[ddc]
+            unless classification
+              classification = Classification.new(category: ddc)
+              classification.classification_type = classification_type
+              existing_classifications[ddc] = classification
             end
+            manifestation.classifications << classification
           end
         end
       end
 
       def self.create_loc_series_statement(doc, manifestation)
-        doc.xpath('//mods:relatedItem[@type="series"]/mods:titleInfo/mods:title', NS).each do |series|
-          series_title = title = series.try(:content)
-          if title
-            series_title = title.split(";")[0].strip
-          end
-          next unless series_title
-
-          series_statement = SeriesStatement.find_by(original_title: series_title) || SeriesStatement.create!(original_title: series_title)
+        series_titles = doc.xpath('//mods:relatedItem[@type="series"]/mods:titleInfo/mods:title', NS).filter_map do |series|
+          title = series.try(:content)
+          title.split(";")[0].strip if title
+        end
+        existing_series_statements = SeriesStatement.where(original_title: series_titles).index_by(&:original_title)
+        series_titles.each do |series_title|
+          series_statement = existing_series_statements[series_title] ||= SeriesStatement.create!(original_title: series_title)
           if series_statement.try(:save)
             manifestation.series_statements << series_statement
           end
@@ -227,7 +230,7 @@ module EnjuLoc
       end
 
       def self.get_mods_language(doc)
-        language = doc.at('//mods:language/mods:languageTerm[@authority="iso639-2b"]', NS).try(:content)
+        doc.at('//mods:language/mods:languageTerm[@authority="iso639-2b"]', NS).try(:content)
       end
 
       def self.get_mods_access_address(doc)
@@ -244,7 +247,7 @@ module EnjuLoc
       end
 
       def self.get_mods_publication_place(doc)
-        place = doc.at('//mods:originInfo/mods:place/mods:placeTerm[@type="text"]', NS).try(:content)
+        doc.at('//mods:originInfo/mods:place/mods:placeTerm[@type="text"]', NS).try(:content)
       end
 
       def self.get_mods_extent(doc)
@@ -329,12 +332,13 @@ module EnjuLoc
       ]
       def self.get_mods_frequency(doc)
         frequencies = []
+        frequency_records = Frequency.where(name: MARCFREQUENCY.map { |freq_regex| freq_regex.downcase.gsub(/\s+/, "_") }).index_by(&:name)
         doc.xpath("//mods:frequency", NS).each do |freq|
           frequency = freq.try(:content)
           MARCFREQUENCY.each do |freq_regex|
             if /\A(#{freq_regex})/ =~ frequency
               frequency_name = freq_regex.downcase.gsub(/\s+/, "_")
-              frequencies << Frequency.find_by(name: frequency_name)
+              frequencies << frequency_records[frequency_name]
             end
           end
         end
@@ -394,19 +398,21 @@ module EnjuLoc
 
       def self.get_mods_carrier_and_content_types(doc)
         carrier_type = content_type = nil
+        carrier_types = CarrierType.all.index_by(&:name)
+        content_types = ContentType.all.index_by(&:name)
         doc.xpath("//mods:form", NS).each do |e|
               authority = e.attributes["authority"].try(:content)
               case authority
               when "gmd"
                 case e.content
                 when "electronic resource"
-                  carrier_type = CarrierType.find_by(name: "online_resource")
+                  carrier_type = carrier_types["online_resource"]
                 when "videorecording", "motion picture", "game"
-                  content_type = ContentType.find_by(name: "two_dimensional_moving_image")
+                  content_type = content_types["two_dimensional_moving_image"]
                 when "sound recording"
-                  content_type = ContentType.find_by(name: "performed_music")
+                  content_type = content_types["performed_music"]
                 when "graphic", "picture"
-                  content_type = ContentType.find_by(name: "still_image")
+                  content_type = content_types["still_image"]
                 # TODO: Enju needs more specific mappings...
                 when "art original",
                 "microscope slides",
@@ -423,37 +429,37 @@ module EnjuLoc
                 "kit",
                 "transparency",
                 "microform"
-                  content_type = ContentType.find_by(name: "other")
+                  content_type = content_types["other"]
                 end
               when "marcsmd" # cf.http://www.loc.gov/standards/valuelist/marcsmd.html
                   case e.content
                   when "text", "large print", "regular print", "text in looseleaf binder"
-                    carrier_type = CarrierType.find_by(name: "volume")
-                    content_type = ContentType.find_by(name: "text")
+                    carrier_type = carrier_types["volume"]
+                    content_type = content_types["text"]
                   when "braille"
-                    carrier_type = CarrierType.find_by(name: "volume")
-                    content_type = ContentType.find_by(name: "tactile_text")
+                    carrier_type = carrier_types["volume"]
+                    content_type = content_types["tactile_text"]
                   when "videodisc"
-                    carrier_type = CarrierType.find_by(name: "videodisc")
-                    content_type = ContentType.find_by(name: "two_dimensional_moving_image")
+                    carrier_type = carrier_types["videodisc"]
+                    content_type = content_types["two_dimensional_moving_image"]
                   when "videorecording", "videocartridge", "videocassette", "videoreel"
-                    carrier_type = CarrierType.find_by(name: "other")
-                    content_type = ContentType.find_by(name: "two_dimensional_moving_image")
+                    carrier_type = carrier_types["other"]
+                    content_type = content_types["two_dimensional_moving_image"]
                   when "electronic resource"
-                    carrier_type = CarrierType.find_by(name: "online_resource")
+                    carrier_type = carrier_types["online_resource"]
                   when "chip cartridge", "computer optical disc cartridge", "magnetic disk", "magneto-optical disc", "optical disc", "remote", "tape cartridge", "tape cassette", "tape reel"
                     # carrier_type = CarrierType.find_by(name: 'other')
                   when "motion picture", "film cartridge", "film cassette", "film reel"
-                    content_type = ContentType.find_by(name: "two_dimensional_moving_image")
+                    content_type = content_types["two_dimensional_moving_image"]
                   when "sound recording", "cylinder", "roll", "sound cartridge", "sound cassette", "sound-tape reel", "sound-track film", "wire recording"
-                    content_type = ContentType.find_by(name: "performed_music")
+                    content_type = content_types["performed_music"]
                   when "sound disc"
-                    content_type = ContentType.find_by(name: "performed_music")
-                    carrier_type = CarrierType.find_by(name: "audio_disc")
+                    content_type = content_types["performed_music"]
+                    carrier_type = carrier_types["audio_disc"]
                   when "nonprojected graphic", "chart", "collage", "drawing", "flash card", "painting", "photomechanical print", "photonegative", "photoprint", "picture", "print", "technical drawing", "projected graphic", "filmslip", "filmstrip cartridge", "filmstrip roll", "other filmstrip type ", "slide", "transparency"
-                    content_type = ContentType.find_by(name: "still_image")
+                    content_type = content_types["still_image"]
                   when "tactile material", "braille", "tactile, with no writing system"
-                    content_type = ContentType.find_by(name: "tactile_text")
+                    content_type = content_types["tactile_text"]
                   # TODO: Enju needs more specific mappings...
                   when "globe",
                   "celestial globe",
@@ -479,20 +485,20 @@ module EnjuLoc
                   "microopaque",
                   "combination",
                   "moon"
-                    content_type = ContentType.find_by(name: "other")
+                    content_type = content_types["other"]
                   end
               when "marcform" # cf. http://www.loc.gov/standards/valuelist/marcform.html
                     case e.content
                     when "print", "large print"
-                      carrier_type = CarrierType.find_by(name: "volume")
-                      content_type = ContentType.find_by(name: "text")
+                      carrier_type = carrier_types["volume"]
+                      content_type = content_types["text"]
                     when "electronic"
-                      carrier_type = CarrierType.find_by(name: "online_resource")
+                      carrier_type = carrier_types["online_resource"]
                     when "braille"
-                      content_type = ContentType.find_by(name: "tactile_text")
+                      content_type = content_types["tactile_text"]
                     # TODO: Enju needs more specific mappings...
                     when "microfiche", "microfilm"
-                      content_type = ContentType.find_by(name: "other")
+                      content_type = content_types["other"]
                     end
               end
             end
@@ -500,8 +506,8 @@ module EnjuLoc
           authority = e.attributes["authority"].try(:content)
           case authority
           when "rdacontent"
-            content_type = ContentType.find_by(name: e.content.gsub(/\W+/, "_"))
-            content_type ||= ContentType.find_by(name: "other")
+            content_type = content_types[e.content.gsub(/\W+/, "_")]
+            content_type ||= content_types["other"]
           end
         end
         type = doc.at("//mods:typeOfResource", NS).try(:content)

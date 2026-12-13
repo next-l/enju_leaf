@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :agent_type do |f|
-    f.sequence(:name) {|n| "agent_type_#{n}"}
+    f.sequence(:name) { |n| "agent_type_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `agent_types`
-# Database name: `primary`
 #
 # ### Columns
 #

@@ -1,20 +1,6 @@
-class User < ApplicationRecord
-  # Include default devise modules. Others available are:
-  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
-  devise :database_authenticatable, :registerable,
-         :recoverable, :rememberable, :lockable
-  include EnjuSeed::EnjuUser
-  include EnjuCirculation::EnjuUser
-  include EnjuMessage::EnjuUser
-  include EnjuBookmark::EnjuUser
-  include EnjuPurchaseRequest::EnjuUser
-  validates :profile, uniqueness: true
-end
-
 # ## Schema Information
 #
 # Table name: `users`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -31,7 +17,7 @@ end
 # **`reset_password_sent_at`**  | `datetime`         |
 # **`reset_password_token`**    | `string`           |
 # **`unlock_token`**            | `string`           |
-# **`username`**                | `string`           |
+# **`username`**                | `string`           | `not null`
 # **`created_at`**              | `datetime`         | `not null`
 # **`updated_at`**              | `datetime`         | `not null`
 # **`profile_id`**              | `bigint`           | `not null`
@@ -40,7 +26,7 @@ end
 #
 # * `index_users_on_email`:
 #     * **`email`**
-# * `index_users_on_profile_id`:
+# * `index_users_on_profile_id` (_unique_):
 #     * **`profile_id`**
 # * `index_users_on_reset_password_token` (_unique_):
 #     * **`reset_password_token`**
@@ -54,3 +40,16 @@ end
 # * `fk_rails_...`:
 #     * **`profile_id => profiles.id`**
 #
+class User < ApplicationRecord
+  # Include default devise modules. Others available are:
+  # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
+  devise :database_authenticatable, :registerable,
+         :recoverable, :rememberable, :lockable
+  include EnjuSeed::EnjuUser
+  include EnjuCirculation::EnjuUser
+  include EnjuMessage::EnjuUser
+  include EnjuBookmark::EnjuUser
+  include EnjuPurchaseRequest::EnjuUser
+  belongs_to :profile
+  validates :profile, uniqueness: true
+end

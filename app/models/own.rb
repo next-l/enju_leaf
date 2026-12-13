@@ -19,7 +19,6 @@ end
 # ## Schema Information
 #
 # Table name: `owns`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -39,4 +38,11 @@ end
 # * `index_owns_on_item_id_and_agent_id` (_unique_):
 #     * **`item_id`**
 #     * **`agent_id`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`agent_id => agents.id`**
+# * `fk_rails_...`:
+#     * **`item_id => items.id`**
 #

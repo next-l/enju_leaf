@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :use_restriction do |f|
-    f.sequence(:name) {|n| "use_restriction_#{n}"}
+    f.sequence(:name) { |n| "use_restriction_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `use_restrictions`
-# Database name: `primary`
 #
 # ### Columns
 #

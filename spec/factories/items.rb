@@ -1,11 +1,9 @@
 FactoryBot.define do
   factory :item do
-    sequence(:item_identifier) {|n| "item_#{n}"}
-    circulation_status_id {CirculationStatus.find(1).id}
-    manifestation_id {FactoryBot.create(:manifestation).id}
+    sequence(:item_identifier) { |n| "item_#{n}" }
+    circulation_status_id { CirculationStatus.find(1).id }
+    manifestation_id { FactoryBot.create(:manifestation).id }
     after(:build) do |item|
-      bookstore = Bookstore.find(1)
-      budget_type = BudgetType.find(1)
       item.use_restriction = UseRestriction.find_by(name: 'Limited Circulation, Normal Loan Period')
     end
   end
@@ -14,7 +12,6 @@ end
 # ## Schema Information
 #
 # Table name: `items`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -33,7 +30,6 @@ end
 # **`missing_since`**            | `date`             |
 # **`note`**                     | `text`             |
 # **`price`**                    | `integer`          |
-# **`required_score`**           | `integer`          | `default(0), not null`
 # **`url`**                      | `string`           |
 # **`created_at`**               | `datetime`         | `not null`
 # **`updated_at`**               | `datetime`         | `not null`
@@ -67,7 +63,17 @@ end
 # ### Foreign Keys
 #
 # * `fk_rails_...`:
+#     * **`bookstore_id => bookstores.id`**
+# * `fk_rails_...`:
+#     * **`budget_type_id => budget_types.id`**
+# * `fk_rails_...`:
+#     * **`checkout_type_id => checkout_types.id`**
+# * `fk_rails_...`:
+#     * **`circulation_status_id => circulation_statuses.id`**
+# * `fk_rails_...`:
 #     * **`manifestation_id => manifestations.id`**
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
+# * `fk_rails_...`:
+#     * **`shelf_id => shelves.id`**
 #

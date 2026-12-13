@@ -1,21 +1,6 @@
-FactoryBot.define do
-  factory :agent do |f|
-    f.sequence(:full_name) {|n| "full_name_#{n}"}
-    f.agent_type_id {AgentType.find_by(name: 'person').id}
-    f.country_id {Country.first.id}
-    f.language_id {Language.first.id}
-  end
-end
-
-FactoryBot.define do
-  factory :invalid_agent, class: Agent do |f|
-  end
-end
-
 # ## Schema Information
 #
 # Table name: `agents`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -38,7 +23,7 @@ end
 # **`fax_number_2`**                         | `string`           |
 # **`first_name`**                           | `string`           |
 # **`first_name_transcription`**             | `string`           |
-# **`full_name`**                            | `string`           |
+# **`full_name`**                            | `string`           | `not null`
 # **`full_name_alternative`**                | `text`             |
 # **`full_name_alternative_transcription`**  | `text`             |
 # **`full_name_transcription`**              | `text`             |
@@ -53,7 +38,6 @@ end
 # **`place`**                                | `text`             |
 # **`postal_code`**                          | `string`           |
 # **`region`**                               | `text`             |
-# **`required_score`**                       | `integer`          | `default(0), not null`
 # **`street`**                               | `text`             |
 # **`telephone_number_1`**                   | `string`           |
 # **`telephone_number_2`**                   | `string`           |
@@ -88,3 +72,16 @@ end
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
 #
+FactoryBot.define do
+  factory :agent do |f|
+    f.sequence(:full_name) { |n| "full_name_#{n}" }
+    f.agent_type_id { AgentType.find_by(name: 'person').id }
+    f.country_id { Country.first.id }
+    f.language_id { Language.first.id }
+  end
+end
+
+FactoryBot.define do
+  factory :invalid_agent, class: Agent do |f|
+  end
+end

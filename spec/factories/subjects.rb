@@ -1,15 +1,6 @@
-FactoryBot.define do
-  factory :subject do |f|
-    f.sequence(:term) {|n| "subject_#{n}"}
-    f.subject_heading_type_id {FactoryBot.create(:subject_heading_type).id}
-    f.subject_type_id {FactoryBot.create(:subject_type).id}
-  end
-end
-
 # ## Schema Information
 #
 # Table name: `subjects`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -19,7 +10,7 @@ end
 # **`lock_version`**             | `integer`          | `default(0), not null`
 # **`note`**                     | `text`             |
 # **`scope_note`**               | `text`             |
-# **`term`**                     | `string`           |
+# **`term`**                     | `string`           | `not null`
 # **`term_transcription`**       | `text`             |
 # **`url`**                      | `string`           |
 # **`created_at`**               | `datetime`         | `not null`
@@ -51,3 +42,10 @@ end
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
 #
+FactoryBot.define do
+  factory :subject do |f|
+    f.sequence(:term) { |n| "subject_#{n}" }
+    f.subject_heading_type_id { FactoryBot.create(:subject_heading_type).id }
+    f.subject_type_id { FactoryBot.create(:subject_type).id }
+  end
+end

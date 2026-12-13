@@ -10,7 +10,6 @@ end
 # ## Schema Information
 #
 # Table name: `agent_import_results`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -21,5 +20,10 @@ end
 # **`created_at`**            | `datetime`         | `not null`
 # **`updated_at`**            | `datetime`         | `not null`
 # **`agent_id`**              | `bigint`           |
-# **`agent_import_file_id`**  | `bigint`           |
+# **`agent_import_file_id`**  | `bigint`           | `not null`
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`agent_import_file_id => agent_import_files.id`**
 #

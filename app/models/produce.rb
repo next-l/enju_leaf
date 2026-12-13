@@ -19,7 +19,6 @@ end
 # ## Schema Information
 #
 # Table name: `produces`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -40,4 +39,11 @@ end
 # * `index_produces_on_manifestation_id_and_agent_id` (_unique_):
 #     * **`manifestation_id`**
 #     * **`agent_id`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`agent_id => agents.id`**
+# * `fk_rails_...`:
+#     * **`manifestation_id => manifestations.id`**
 #

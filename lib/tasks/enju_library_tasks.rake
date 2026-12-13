@@ -15,8 +15,8 @@ namespace :enju_library do
     end
 
     if Shelf.count.zero?
-      Shelf.create!(name: "web", library: Library.find_by(name: "web"))
-      Shelf.create!(name: "first_shelf", library: Library.find_by(name: "yours"))
+      Shelf.create!(name: "web", display_name: "en: web\nja: web", library: Library.find_by(name: "web"))
+      Shelf.create!(name: "first_shelf", display_name: "en: first_shelf\nja: first_shelf", library: Library.find_by(name: "yours"))
     end
   end
 
@@ -36,11 +36,11 @@ Next-L Enju, an open-source integrated library system. You can edit this message
 EOS
     footer_ja = <<"EOS"
 [Next-L Enju Leaf __VERSION__](https://github.com/next-l/enju_leaf), オープンソース統合図書館システム  
-Developed by [Kosuke Tanabe](https://github.com/nabeta) and [Project Next-L](https://www.next-l.jp) \| [このシステムについて](/page/about) \| [不具合を報告する](https://github.com/next-l/enju_leaf/discussions) \| [マニュアル](https://next-l.github.com/manual/1.4/)
+Developed by [Kosuke Tanabe](https://github.com/nabeta) and [Project Next-L](https://www.next-l.jp) \| [このシステムについて](/page/about) \| [不具合を報告する](https://github.com/next-l/enju_leaf/discussions) \| [マニュアル](https://next-l.github.io/documentation/)
 EOS
     footer_en = <<"EOS"
 [Next-L Enju Leaf __VERSION__](https://github.com/next-l/enju_leaf), an open source integrated library system  
-Developed by [Kosuke Tanabe](https://github.com/nabeta) and [Project Next-L](https://www.next-l.jp) \| [About this system](/page/about) \| [Report bugs](https://github.com/next-l/enju_leaf/discussions) \| [Manual](https://next-l.github.com/manual/1.4/)
+Developed by [Kosuke Tanabe](https://github.com/nabeta) and [Project Next-L](https://www.next-l.jp) \| [About this system](/page/about) \| [Report bugs](https://github.com/next-l/enju_leaf/discussions) \| [Manual](https://next-l.github.io/documentation/)
 EOS
     library_group.login_banner_ja = login_ja if library_group.login_banner_ja.blank?
     library_group.login_banner_en = login_en if library_group.login_banner_en.blank?

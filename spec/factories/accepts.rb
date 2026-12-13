@@ -2,16 +2,15 @@
 
 FactoryBot.define do
   factory :accept do
-    basket_id {FactoryBot.create(:basket).id}
-    item_id {FactoryBot.create(:item).id}
-    librarian_id {FactoryBot.create(:librarian).id}
+    basket_id { FactoryBot.create(:basket).id }
+    item_id { FactoryBot.create(:item).id }
+    librarian_id { FactoryBot.create(:librarian).id }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `accepts`
-# Database name: `primary`
 #
 # ### Columns
 #

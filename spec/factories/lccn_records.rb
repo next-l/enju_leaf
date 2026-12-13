@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :lccn_record do
-    sequence(:body) {|n| "body_#{n}"}
+    sequence(:body) { |n| "body_#{n}" }
     association :manifestation
   end
 end
@@ -8,7 +8,6 @@ end
 # ## Schema Information
 #
 # Table name: `lccn_records`
-# Database name: `primary`
 #
 # ### Columns
 #

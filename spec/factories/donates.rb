@@ -1,14 +1,13 @@
 FactoryBot.define do
   factory :donate do |f|
-    f.item_id {FactoryBot.create(:item).id}
-    f.agent_id {FactoryBot.create(:agent).id}
+    f.item_id { FactoryBot.create(:item).id }
+    f.agent_id { FactoryBot.create(:agent).id }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `donates`
-# Database name: `primary`
 #
 # ### Columns
 #

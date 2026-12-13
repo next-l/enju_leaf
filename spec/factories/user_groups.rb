@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :user_group do |f|
-    f.sequence(:name) {|n| "user_group_#{n}"}
+    f.sequence(:name) { |n| "user_group_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `user_groups`
-# Database name: `primary`
 #
 # ### Columns
 #

@@ -1,14 +1,12 @@
 require 'rails_helper'
 
 describe PurchaseRequest do
-  #pending "add some examples to (or delete) #{__FILE__}"
-
+  # pending "add some examples to (or delete) #{__FILE__}"
 end
 
 # ## Schema Information
 #
 # Table name: `purchase_requests`
-# Database name: `primary`
 #
 # ### Columns
 #

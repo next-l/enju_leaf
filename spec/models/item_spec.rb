@@ -5,43 +5,42 @@ describe Item do
   fixtures :all
 
   it "should be rent" do
-    items(:item_00001).rent?.should be_truthy
+    expect(items(:item_00001).rent?).to be_truthy
   end
 
   it "should not be rent" do
-    items(:item_00010).rent?.should be_falsy
+    expect(items(:item_00010).rent?).to be_falsy
   end
 
   it "should be checked out" do
-    items(:item_00010).checkout!(users(:admin)).should be_truthy
-    items(:item_00010).circulation_status.name.should eq 'On Loan'
+    expect(items(:item_00010).checkout!(users(:admin))).to be_truthy
+    expect(items(:item_00010).circulation_status.name).to eq 'On Loan'
   end
 
   it "should be checked in" do
-    items(:item_00001).checkin!.should be_truthy
+    expect(items(:item_00001).checkin!).to be_truthy
     expect(items(:item_00001).circulation_status.name).to eq 'Available On Shelf'
   end
 
   it "should be retained" do
     old_count = Message.count
-    items(:item_00013).retain(users(:librarian1)).should be_truthy
+    expect(items(:item_00013).retain(users(:librarian1))).to be_truthy
     expect(items(:item_00013).reserves.first.current_state).to eq 'retained'
     expect(Message.count).to eq old_count + 4
   end
 
   it "should not be checked out when it is reserved" do
-    items(:item_00012).available_for_checkout?.should be_falsy
+    expect(items(:item_00012).available_for_checkout?).to be_falsy
   end
 
   it "should not be able to checkout a removed item" do
-    Item.for_checkout.include?(items(:item_00023)).should be_falsy
+    expect(Item.for_checkout.include?(items(:item_00023))).to be_falsy
   end
 end
 
 # ## Schema Information
 #
 # Table name: `items`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -60,7 +59,6 @@ end
 # **`missing_since`**            | `date`             |
 # **`note`**                     | `text`             |
 # **`price`**                    | `integer`          |
-# **`required_score`**           | `integer`          | `default(0), not null`
 # **`url`**                      | `string`           |
 # **`created_at`**               | `datetime`         | `not null`
 # **`updated_at`**               | `datetime`         | `not null`
@@ -94,7 +92,17 @@ end
 # ### Foreign Keys
 #
 # * `fk_rails_...`:
+#     * **`bookstore_id => bookstores.id`**
+# * `fk_rails_...`:
+#     * **`budget_type_id => budget_types.id`**
+# * `fk_rails_...`:
+#     * **`checkout_type_id => checkout_types.id`**
+# * `fk_rails_...`:
+#     * **`circulation_status_id => circulation_statuses.id`**
+# * `fk_rails_...`:
 #     * **`manifestation_id => manifestations.id`**
 # * `fk_rails_...`:
 #     * **`required_role_id => roles.id`**
+# * `fk_rails_...`:
+#     * **`shelf_id => shelves.id`**
 #

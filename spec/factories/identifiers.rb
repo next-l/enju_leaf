@@ -1,6 +1,6 @@
 FactoryBot.define do
   factory :identifier do
-    sequence(:body) {|n| "identifier_body_#{n}"}
+    sequence(:body) { |n| "identifier_body_#{n}" }
     association :identifier_type
     association :manifestation
   end
@@ -9,7 +9,6 @@ end
 # ## Schema Information
 #
 # Table name: `identifiers`
-# Database name: `primary`
 #
 # ### Columns
 #

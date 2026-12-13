@@ -1,14 +1,6 @@
-require 'rails_helper'
-
-describe ManifestationRelationship do
-  # pending "add some examples to (or delete) #{__FILE__}"
-
-end
-
 # ## Schema Information
 #
 # Table name: `manifestation_relationships`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -18,9 +10,9 @@ end
 # **`position`**                            | `integer`          |
 # **`created_at`**                          | `datetime`         | `not null`
 # **`updated_at`**                          | `datetime`         | `not null`
-# **`child_id`**                            | `bigint`           |
-# **`manifestation_relationship_type_id`**  | `bigint`           |
-# **`parent_id`**                           | `bigint`           |
+# **`child_id`**                            | `bigint`           | `not null`
+# **`manifestation_relationship_type_id`**  | `bigint`           | `default(1), not null`
+# **`parent_id`**                           | `bigint`           | `not null`
 #
 # ### Indexes
 #
@@ -29,3 +21,17 @@ end
 # * `index_manifestation_relationships_on_parent_id`:
 #     * **`parent_id`**
 #
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`child_id => manifestations.id`**
+# * `fk_rails_...`:
+#     * **`manifestation_relationship_type_id => manifestation_relationship_types.id`**
+# * `fk_rails_...`:
+#     * **`parent_id => manifestations.id`**
+#
+require 'rails_helper'
+
+describe ManifestationRelationship do
+  # pending "add some examples to (or delete) #{__FILE__}"
+end

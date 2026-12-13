@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe ReserveStatHasUser do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `reserve_stat_has_users`
-# Database name: `primary`
 #
 # ### Columns
 #

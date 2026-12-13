@@ -61,7 +61,6 @@ end
 # ## Schema Information
 #
 # Table name: `library_groups`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -74,7 +73,7 @@ end
 # **`csv_charset_conversion`**         | `boolean`          | `default(FALSE), not null`
 # **`display_name`**                   | `text`             |
 # **`email`**                          | `string`           |
-# **`family_name_first`**              | `boolean`          | `default(TRUE)`
+# **`family_name_first`**              | `boolean`          | `default(TRUE), not null`
 # **`footer_banner`**                  | `text`             |
 # **`html_snippet`**                   | `text`             |
 # **`login_banner`**                   | `text`             |
@@ -88,7 +87,7 @@ end
 # **`screenshot_generator`**           | `string`           |
 # **`settings`**                       | `jsonb`            | `not null`
 # **`short_name`**                     | `string`           | `not null`
-# **`url`**                            | `string`           | `default("http://localhost:3000/")`
+# **`url`**                            | `string`           | `default("http://localhost:3000/"), not null`
 # **`created_at`**                     | `datetime`         | `not null`
 # **`updated_at`**                     | `datetime`         | `not null`
 # **`country_id`**                     | `bigint`           |

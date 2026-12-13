@@ -1,13 +1,6 @@
-FactoryBot.define do
-  factory :place do |f|
-    f.sequence(:term) {|n| "term_#{n}"}
-  end
-end
-
 # ## Schema Information
 #
 # Table name: `places`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -17,7 +10,7 @@ end
 # **`city`**        | `text`             |
 # **`latitude`**    | `float`            |
 # **`longitude`**   | `float`            |
-# **`term`**        | `string`           |
+# **`term`**        | `string`           | `not null`
 # **`created_at`**  | `datetime`         | `not null`
 # **`updated_at`**  | `datetime`         | `not null`
 # **`country_id`**  | `bigint`           |
@@ -29,3 +22,8 @@ end
 # * `index_places_on_term`:
 #     * **`term`**
 #
+FactoryBot.define do
+  factory :place do |f|
+    f.sequence(:term) { |n| "term_#{n}" }
+  end
+end

@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe CarrierTypeHasCheckoutType do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `carrier_type_has_checkout_types`
-# Database name: `primary`
 #
 # ### Columns
 #

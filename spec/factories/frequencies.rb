@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :frequency do |f|
-    f.sequence(:name) {|n| "frequency_#{n}"}
+    f.sequence(:name) { |n| "frequency_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `frequencies`
-# Database name: `primary`
 #
 # ### Columns
 #

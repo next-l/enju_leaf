@@ -1,14 +1,13 @@
 FactoryBot.define do
   factory :agent_merge do |f|
-    f.agent_merge_list_id {FactoryBot.create(:agent_merge_list).id}
-    f.agent_id {FactoryBot.create(:agent).id}
+    f.agent_merge_list_id { FactoryBot.create(:agent_merge_list).id }
+    f.agent_id { FactoryBot.create(:agent).id }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `agent_merges`
-# Database name: `primary`
 #
 # ### Columns
 #

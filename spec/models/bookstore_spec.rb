@@ -1,14 +1,12 @@
 require 'rails_helper'
 
 describe Bookstore do
-  #pending "add some examples to (or delete) #{__FILE__}"
-
+  # pending "add some examples to (or delete) #{__FILE__}"
 end
 
 # ## Schema Information
 #
 # Table name: `bookstores`
-# Database name: `primary`
 #
 # ### Columns
 #

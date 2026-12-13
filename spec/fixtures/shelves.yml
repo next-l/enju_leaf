@@ -1,6 +1,6 @@
 --- 
 shelf_00001: 
-  name: web  
+  name: web
   display_name: Library bookmark
   id: 1
   note:
@@ -31,7 +31,6 @@ shelf_00004:
 # ## Schema Information
 #
 # Table name: `shelves`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -54,5 +53,10 @@ shelf_00004:
 #     * **`library_id`**
 # * `index_shelves_on_lower_name` (_unique_):
 #     * **`lower((name)::text)`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`library_id => libraries.id`**
 #
 

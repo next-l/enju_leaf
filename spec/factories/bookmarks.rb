@@ -1,16 +1,6 @@
-FactoryBot.define do
-  factory :bookmark do
-    sequence(:title) {|n| "bookmark_#{n}"}
-    sequence(:url) {|n| "http://example.jp/#{n}"}
-    user_id {FactoryBot.create(:user).id}
-    association :manifestation
-  end
-end
-
 # ## Schema Information
 #
 # Table name: `bookmarks`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -18,9 +8,9 @@ end
 # ----------------------- | ------------------ | ---------------------------
 # **`id`**                | `bigint`           | `not null, primary key`
 # **`note`**              | `text`             |
-# **`shared`**            | `boolean`          |
-# **`title`**             | `text`             |
-# **`url`**               | `string`           |
+# **`shared`**            | `boolean`          | `default(FALSE), not null`
+# **`title`**             | `text`             | `not null`
+# **`url`**               | `string`           | `not null`
 # **`created_at`**        | `datetime`         | `not null`
 # **`updated_at`**        | `datetime`         | `not null`
 # **`manifestation_id`**  | `bigint`           |
@@ -40,3 +30,11 @@ end
 # * `fk_rails_...`:
 #     * **`user_id => users.id`**
 #
+FactoryBot.define do
+  factory :bookmark do
+    sequence(:title) { |n| "bookmark_#{n}" }
+    sequence(:url) { |n| "http://example.jp/#{n}" }
+    user_id { FactoryBot.create(:user).id }
+    association :manifestation
+  end
+end

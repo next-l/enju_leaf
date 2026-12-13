@@ -24,21 +24,21 @@ class NewsFeed < ApplicationRecord
   end
 
   def content
-    if body
-      # tDiary の RSS をパースした際に to_s が空になる
-      # rss = RSS::Parser.parse(feed)
-      # rss.to_s
-      # => ""
-      # if rss.nil?
-      begin
-        rss = RSS::Parser.parse(body)
-      rescue RSS::InvalidRSSError
-        rss = RSS::Parser.parse(body, false)
-      rescue RSS::NotWellFormedError, TypeError
-        nil
-      end
-      # end
+    return unless body
+
+    # tDiary の RSS をパースした際に to_s が空になる
+    # rss = RSS::Parser.parse(feed)
+    # rss.to_s
+    # => ""
+    # if rss.nil?
+    begin
+      RSS::Parser.parse(body)
+    rescue RSS::InvalidRSSError
+      RSS::Parser.parse(body, false)
+    rescue RSS::NotWellFormedError, TypeError
+      nil
     end
+    # end
   end
 
   def force_reload
@@ -55,7 +55,6 @@ end
 # ## Schema Information
 #
 # Table name: `news_feeds`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -64,8 +63,8 @@ end
 # **`id`**                | `bigint`           | `not null, primary key`
 # **`body`**              | `text`             |
 # **`position`**          | `integer`          |
-# **`title`**             | `string`           |
-# **`url`**               | `string`           |
+# **`title`**             | `string`           | `not null`
+# **`url`**               | `string`           | `not null`
 # **`created_at`**        | `datetime`         | `not null`
 # **`updated_at`**        | `datetime`         | `not null`
 # **`library_group_id`**  | `bigint`           | `default(1), not null`

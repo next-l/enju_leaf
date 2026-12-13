@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe Create do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `creates`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -29,4 +27,11 @@ end
 # * `index_creates_on_work_id_and_agent_id` (_unique_):
 #     * **`work_id`**
 #     * **`agent_id`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`agent_id => agents.id`**
+# * `fk_rails_...`:
+#     * **`work_id => manifestations.id`**
 #

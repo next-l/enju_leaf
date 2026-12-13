@@ -54,7 +54,6 @@ create_00104:
 # ## Schema Information
 #
 # Table name: `creates`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -75,4 +74,11 @@ create_00104:
 # * `index_creates_on_work_id_and_agent_id` (_unique_):
 #     * **`work_id`**
 #     * **`agent_id`**
+#
+# ### Foreign Keys
+#
+# * `fk_rails_...`:
+#     * **`agent_id => agents.id`**
+# * `fk_rails_...`:
+#     * **`work_id => manifestations.id`**
 #

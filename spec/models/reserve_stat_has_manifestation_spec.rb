@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe ReserveStatHasManifestation do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `reserve_stat_has_manifestations`
-# Database name: `primary`
 #
 # ### Columns
 #

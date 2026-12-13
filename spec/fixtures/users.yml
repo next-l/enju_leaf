@@ -60,7 +60,6 @@ user4:
 # ## Schema Information
 #
 # Table name: `users`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -77,7 +76,7 @@ user4:
 # **`reset_password_sent_at`**  | `datetime`         |
 # **`reset_password_token`**    | `string`           |
 # **`unlock_token`**            | `string`           |
-# **`username`**                | `string`           |
+# **`username`**                | `string`           | `not null`
 # **`created_at`**              | `datetime`         | `not null`
 # **`updated_at`**              | `datetime`         | `not null`
 # **`profile_id`**              | `bigint`           | `not null`
@@ -86,7 +85,7 @@ user4:
 #
 # * `index_users_on_email`:
 #     * **`email`**
-# * `index_users_on_profile_id`:
+# * `index_users_on_profile_id` (_unique_):
 #     * **`profile_id`**
 # * `index_users_on_reset_password_token` (_unique_):
 #     * **`reset_password_token`**

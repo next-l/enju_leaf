@@ -2,13 +2,11 @@ require 'rails_helper'
 
 describe ManifestationRelationshipType do
   # pending "add some examples to (or delete) #{__FILE__}"
-
 end
 
 # ## Schema Information
 #
 # Table name: `manifestation_relationship_types`
-# Database name: `primary`
 #
 # ### Columns
 #

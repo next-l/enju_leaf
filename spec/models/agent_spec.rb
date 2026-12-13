@@ -6,38 +6,38 @@ describe Agent do
 
   it "should set a default required_role to Guest" do
     agent = FactoryBot.create(:agent)
-    agent.required_role.should eq Role.find_by(name: 'Guest')
+    expect(agent.required_role).to eq Role.find_by(name: 'Guest')
   end
 
   it "should set birth_date" do
     agent = FactoryBot.create(:agent, birth_date: '2000')
-    agent.date_of_birth.should eq Time.zone.parse('2000-01-01')
+    expect(agent.date_of_birth).to eq Time.zone.parse('2000-01-01')
   end
 
   it "should set death_date" do
     agent = FactoryBot.create(:agent, death_date: '2000')
-    agent.date_of_death.should eq Time.zone.parse('2000-01-01')
+    expect(agent.date_of_death).to eq Time.zone.parse('2000-01-01')
   end
 
   it "should not set death_date earlier than birth_date" do
     agent = FactoryBot.create(:agent, birth_date: '2010', death_date: '2000')
-    agent.should_not be_valid
+    expect(agent).not_to be_valid
   end
 
   it "should be creator" do
-    agents(:agent_00001).creator?(manifestations(:manifestation_00001)).should be_truthy
+    expect(agents(:agent_00001).creator?(manifestations(:manifestation_00001))).to be_truthy
   end
 
   it "should not be creator" do
-    agents(:agent_00010).creator?(manifestations(:manifestation_00001)).should be_falsy
+    expect(agents(:agent_00010).creator?(manifestations(:manifestation_00001))).to be_falsy
   end
 
   it "should be publisher" do
-    agents(:agent_00001).publisher?(manifestations(:manifestation_00001)).should be_truthy
+    expect(agents(:agent_00001).publisher?(manifestations(:manifestation_00001))).to be_truthy
   end
 
   it "should not be publisher" do
-    agents(:agent_00010).publisher?(manifestations(:manifestation_00001)).should be_falsy
+    expect(agents(:agent_00010).publisher?(manifestations(:manifestation_00001))).to be_falsy
   end
 
   describe ".import_agents" do
@@ -67,12 +67,54 @@ describe Agent do
       expect(agents.size).to be 2
     end
   end
+
+  describe ".new_agents" do
+    it "should return an empty array when agents_params is blank" do
+      expect(Agent.new_agents(nil)).to eq []
+    end
+
+    it "should create new agents" do
+      agents_params = { "0" => { "full_name" => "New Agent 1" }, "1" => { "full_name" => "New Agent 2" } }
+      agents = Agent.new_agents(agents_params)
+      expect(agents.size).to eq 2
+      expect(agents.map(&:full_name)).to eq ["New Agent 1", "New Agent 2"]
+      expect(agents).to all(be_persisted)
+    end
+
+    it "should reuse an existing agent found by agent_id" do
+      existing_agent = FactoryBot.create(:agent, full_name: "Existing Agent")
+      agents_params = { "0" => { "agent_id" => existing_agent.id.to_s, "full_name" => "Existing Agent" } }
+      agents = Agent.new_agents(agents_params)
+      expect(agents).to eq [existing_agent]
+    end
+
+    it "should reuse an existing agent found by id" do
+      existing_agent = FactoryBot.create(:agent, full_name: "Existing Agent")
+      agents_params = { "0" => { "id" => existing_agent.id.to_s, "full_name" => "Existing Agent" } }
+      agents = Agent.new_agents(agents_params)
+      expect(agents).to eq [existing_agent]
+    end
+
+    it "should create a new agent when the full_name changed" do
+      existing_agent = FactoryBot.create(:agent, full_name: "Existing Agent")
+      agents_params = { "0" => { "agent_id" => existing_agent.id.to_s, "full_name" => "Renamed Agent" } }
+      agents = Agent.new_agents(agents_params)
+      expect(agents.size).to eq 1
+      expect(agents.first).not_to eq existing_agent
+      expect(agents.first.full_name).to eq "Renamed Agent"
+    end
+
+    it "should skip entries marked for destruction" do
+      agents_params = { "0" => { "full_name" => "Agent", "_destroy" => "1" } }
+      agents = Agent.new_agents(agents_params)
+      expect(agents).to eq []
+    end
+  end
 end
 
 # ## Schema Information
 #
 # Table name: `agents`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -95,7 +137,7 @@ end
 # **`fax_number_2`**                         | `string`           |
 # **`first_name`**                           | `string`           |
 # **`first_name_transcription`**             | `string`           |
-# **`full_name`**                            | `string`           |
+# **`full_name`**                            | `string`           | `not null`
 # **`full_name_alternative`**                | `text`             |
 # **`full_name_alternative_transcription`**  | `text`             |
 # **`full_name_transcription`**              | `text`             |
@@ -110,7 +152,6 @@ end
 # **`place`**                                | `text`             |
 # **`postal_code`**                          | `string`           |
 # **`region`**                               | `text`             |
-# **`required_score`**                       | `integer`          | `default(0), not null`
 # **`street`**                               | `text`             |
 # **`telephone_number_1`**                   | `string`           |
 # **`telephone_number_2`**                   | `string`           |

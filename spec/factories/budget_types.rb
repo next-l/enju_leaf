@@ -1,13 +1,12 @@
 FactoryBot.define do
   factory :budget_type do |f|
-    f.sequence(:name) {|n| "budget_type_#{n}"}
+    f.sequence(:name) { |n| "budget_type_#{n}" }
   end
 end
 
 # ## Schema Information
 #
 # Table name: `budget_types`
-# Database name: `primary`
 #
 # ### Columns
 #

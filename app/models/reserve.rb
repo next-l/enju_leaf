@@ -5,7 +5,7 @@ class Reserve < ApplicationRecord
   ]
   scope :hold, -> { where.not(item_id: nil) }
   scope :not_hold, -> { where(item_id: nil) }
-  scope :waiting, -> { not_in_state(:completed, :canceled, :expired).where("canceled_at IS NULL AND (expired_at > ? OR expired_at IS NULL)", Time.zone.now) }
+  scope :waiting, -> { not_in_state(:completed, :canceled, :expired).where("canceled_at IS NULL AND (expired_at > ? OR expired_at IS NULL)", Time.zone.now).order("reserves.created_at") }
   scope :retained, -> { in_state(:retained).where.not(retained_at: nil) }
   scope :completed, -> { in_state(:completed).where.not(checked_out_at: nil) }
   scope :canceled, -> { in_state(:canceled).where.not(canceled_at: nil) }
@@ -251,53 +251,6 @@ class Reserve < ApplicationRecord
 
   private
 
-  def do_request
-    assign_attributes(request_status_type: RequestStatusType.find_by(name: "In Process"), item_id: nil, retained_at: nil)
-    save!
-  end
-
-  def retain
-    # TODO: 「取り置き中」の状態を正しく表す
-    assign_attributes(request_status_type: RequestStatusType.find_by(name: "In Process"), retained_at: Time.zone.now)
-    Reserve.transaction do
-      item.next_reservation.try(:transition_to!, :postponed)
-      save!
-    end
-  end
-
-  def expire
-    Reserve.transaction do
-      assign_attributes(request_status_type: RequestStatusType.find_by(name: "Expired"), canceled_at: Time.zone.now)
-      reserve = next_reservation
-      if reserve
-        reserve.item = item
-        self.item = nil
-        save!
-        reserve.transition_to!(:retained)
-      end
-    end
-    logger.info "#{Time.zone.now} reserve_id #{id} expired!"
-  end
-
-  def cancel
-    Reserve.transaction do
-      assign_attributes(request_status_type: RequestStatusType.find_by(name: "Cannot Fulfill Request"), canceled_at: Time.zone.now)
-      save!
-      reserve = next_reservation
-      if reserve
-        reserve.item = item
-        self.item = nil
-        save!
-        reserve.transition_to!(:retained)
-      end
-    end
-  end
-
-  def checkout
-    assign_attributes(request_status_type: RequestStatusType.find_by(name: "Available For Pickup"), checked_out_at: Time.zone.now)
-    save!
-  end
-
   def postpone
     assign_attributes(
       request_status_type: RequestStatusType.find_by(name: "In Process"),
@@ -322,7 +275,6 @@ end
 # ## Schema Information
 #
 # Table name: `reserves`
-# Database name: `primary`
 #
 # ### Columns
 #
@@ -331,8 +283,8 @@ end
 # **`id`**                            | `bigint`           | `not null, primary key`
 # **`canceled_at`**                   | `datetime`         |
 # **`checked_out_at`**                | `datetime`         |
-# **`expiration_notice_to_library`**  | `boolean`          | `default(FALSE)`
-# **`expiration_notice_to_patron`**   | `boolean`          | `default(FALSE)`
+# **`expiration_notice_to_library`**  | `boolean`          | `default(FALSE), not null`
+# **`expiration_notice_to_patron`**   | `boolean`          | `default(FALSE), not null`
 # **`expired_at`**                    | `datetime`         |
 # **`lock_version`**                  | `integer`          | `default(0), not null`
 # **`postponed_at`**                  | `datetime`         |
