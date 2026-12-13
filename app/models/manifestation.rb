@@ -730,7 +730,7 @@ class Manifestation < ApplicationRecord
 
   def isbn_characters
     isbn_records.pluck(:body).map { |i|
-      isbn10 = isbn13 = isbn10_dash = isbn13_dash = nil
+      isbn10_dash = isbn13_dash = nil
       isbn10 = Lisbn.new(i).isbn10
       isbn13 = Lisbn.new(i).isbn13
       isbn10_dash = Lisbn.new(isbn10).isbn_with_dash if isbn10
