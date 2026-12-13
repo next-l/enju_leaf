@@ -46,7 +46,7 @@ services:
     command: bash -c "rm -f tmp/pids/server.pid && bin/rails s -b 0.0.0.0"
     environment:
       <<: *app-env
-      - WEBPACKER_DEV_SERVER_HOST: webpacker
+      WEBPACKER_DEV_SERVER_HOST: webpacker
     expose:
       - 3000
 
@@ -58,8 +58,8 @@ services:
     <<: *app
     environment:
       <<: *app-env
-      - NODE_ENV: development
-      - WEBPACKER_DEV_SERVER_HOST: 127.0.0.1
+      NODE_ENV: development
+      WEBPACKER_DEV_SERVER_HOST: 127.0.0.1
     command: ./bin/webpack-dev-server
     ports:
       - 127.0.0.1:3035:3035
