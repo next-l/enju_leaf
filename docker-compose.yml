@@ -8,9 +8,6 @@ networks:
 x-app: &app
   env_file:
     - .env
-  environment:
-    no_proxy: localhost,web,queue,solr,tika
-    HOME: /tmp
   image: ghcr.io/next-l/enju_leaf:latest
   networks:
     internal:
@@ -32,6 +29,11 @@ x-app: &app
   mem_limit: 2g
   restart: always
 
+x-app-env: &app-env
+  environment:
+    no_proxy: localhost,web,queue,solr,tika
+    HOME: /tmp
+
 services:
   web:
     <<: *app
@@ -44,7 +46,8 @@ services:
         - https_proxy=${http_proxy}
     command: bash -c "rm -f tmp/pids/server.pid && bin/rails s -b 0.0.0.0"
     environment:
-      - WEBPACKER_DEV_SERVER_HOST=webpacker
+      <<: *app-env
+      - WEBPACKER_DEV_SERVER_HOST: webpacker
     expose:
       - 3000
 
@@ -55,8 +58,9 @@ services:
   webpacker:
     <<: *app
     environment:
-      - NODE_ENV=development
-      - WEBPACKER_DEV_SERVER_HOST=127.0.0.1
+      <<: *app-env
+      - NODE_ENV: development
+      - WEBPACKER_DEV_SERVER_HOST: 127.0.0.1
     command: ./bin/webpack-dev-server
     ports:
       - 127.0.0.1:3035:3035
