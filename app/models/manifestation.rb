@@ -723,6 +723,47 @@ class Manifestation < ApplicationRecord
     file
   end
 
+  # app/views/manifestations/index.text.ruby テンプレートを使用して、
+  # すべての書誌を1つのTSVファイルにエクスポートします。
+  # メモリ使用量を抑えるため、batch_size 件ずつテンプレートを描画してファイルに追記します。
+  # @param [String, Pathname] path 出力先のファイルパス
+  # @param [User] user エクスポートを実行するユーザ（権限による項目・所蔵の絞り込みに使用）
+  # @param [Integer] batch_size 1回の描画で処理する書誌の件数
+  # @return [Pathname] 出力したファイルのパス
+  def self.export_to_tsv_file(path, user: nil, batch_size: 1000)
+    role_name = user&.role&.name || "Guest"
+
+    # コンパイル済みテンプレートを再利用できるよう、コントローラのビュークラスを使用する
+    view = ManifestationsController.view_context_class.new(
+      ActionView::LookupContext.new(ManifestationsController.view_paths),
+      {},
+      nil
+    )
+    # テンプレートが参照する current_user / current_user_role_name をコントローラなしで解決する
+    view.define_singleton_method(:current_user) { user }
+    view.define_singleton_method(:current_user_role_name) { role_name }
+
+    render_batch = lambda do |manifestations, skip_header|
+      view.assign(manifestations: manifestations)
+      view.render(
+        template: "manifestations/index", formats: [ :text ], handlers: [ :ruby ],
+        locals: { skip_header: skip_header }
+      )
+    end
+
+    path = Pathname.new(path)
+    File.open(path, "w") do |file|
+      header_written = false
+      Manifestation.in_batches(of: batch_size) do |batch|
+        file.write render_batch.call(batch.order(:id), header_written)
+        header_written = true
+      end
+      # 書誌が1件もない場合もヘッダ行は出力する
+      file.write render_batch.call(Manifestation.none, false) unless header_written
+    end
+    path
+  end
+
   def root_series_statement
     series_statements.find_by(root_manifestation_id: id)
   end
