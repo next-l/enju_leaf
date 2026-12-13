@@ -18,11 +18,17 @@ class ResourceExportFile < ApplicationRecord
 
   def export!
     transition_to!(:started)
-    role_name = user.try(:role).try(:name)
-    tsv = Manifestation.export(role: role_name)
-    file = StringIO.new(tsv)
-    # file.class.class_eval { attr_accessor :original_filename, :content_type }
-    attachment.attach(io: file, filename: "resource_export.txt")
+    # 全件を一時ファイルに書き出してから添付し、エクスポート結果をメモリに展開しないようにする
+    Tempfile.create([ "resource_export", ".txt" ]) do |tempfile|
+      tempfile.close
+      Manifestation.export_to_tsv_file(tempfile.path, user: user)
+      # attach(io:) はコミット後にアップロードされ、その時点では一時ファイルが削除されている
+      # 可能性があるため、ここでアップロードを完了させてから添付する
+      blob = File.open(tempfile.path, "rb") do |file|
+        ActiveStorage::Blob.create_and_upload!(io: file, filename: "resource_export.txt", content_type: "text/plain")
+      end
+      attachment.attach(blob)
+    end
     save!
     transition_to!(:completed)
     mailer = ResourceExportMailer.completed(self)
