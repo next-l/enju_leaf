@@ -43,7 +43,10 @@ namespace :enju_leaf do
 
   desc "Export items"
   task :item => :environment do
-    puts Manifestation.export(format: :txt)
+    Tempfile.create([ "manifestation_export", ".tsv" ]) do |file|
+      file.close
+      IO.copy_stream(Manifestation.export_to_tsv_file(file.path).to_s, $stdout)
+    end
   end
 
   desc "Load default asset files"
