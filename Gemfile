@@ -119,5 +119,5 @@ group :development, :test do
   gem 'simplecov'
   gem 'parallel_tests'
   gem 'rspec_junit_formatter', require: false
-  gem 'ruby-lsp', require: false
+  gem 'ruby-lsp', '~> 0.26', require: false
 end
