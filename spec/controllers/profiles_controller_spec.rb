@@ -390,6 +390,22 @@ describe ProfilesController do
         expect(response).to be_forbidden
       end
 
+      it "should not update my role" do
+        user = users(:librarian1)
+        put :update, params: { id: user.profile.id, profile: { note: 'test', user_attributes: { id: user.id, email: user.email, user_has_role_attributes: { id: user.user_has_role.id, role_id: 4 } } } }
+        expect(response).to redirect_to profile_url(assigns(:profile))
+        expect(user.profile.reload.note).to eq 'test'
+        expect(User.find(user.id).role.name).to eq 'Librarian'
+      end
+
+      it "should not update other user's role" do
+        user = users(:user1)
+        put :update, params: { id: user.profile.id, profile: { note: 'test', user_attributes: { id: user.id, email: user.email, user_has_role_attributes: { id: user.user_has_role.id, role_id: 4 } } } }
+        expect(response).to redirect_to profile_url(assigns(:profile))
+        expect(user.profile.reload.note).to eq 'test'
+        expect(User.find(user.id).role.name).to eq 'User'
+      end
+
       it "should update other user's user_group" do
         put :update, params: { id: profiles(:profile_user1).id, profile: { user_group_id: 3, library_id: 3, locale: 'en' } }
         expect(response).to redirect_to profile_url(assigns(:profile))

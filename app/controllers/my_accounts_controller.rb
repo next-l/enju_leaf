@@ -55,8 +55,7 @@ class MyAccountsController < ApplicationController
       :save_checkout_history, :checkout_icalendar_token, # EnjuCirculation
       :save_search_history, { # EnjuSearchLog
         user_attributes: [
-          :id, :username, :email, :locked,
-          { user_has_role_attributes: [ :id, :role_id ] }
+          :id, :username, :email, :locked
         ]
       }
     ]
@@ -76,8 +75,7 @@ class MyAccountsController < ApplicationController
         :library_id, :expired_at, :birth_date,
         :user_group_id, :required_role_id, :note, :user_number, {
           user_attributes: [
-            :id, :email, :locked,
-            { user_has_role_attributes: [ :id, :role_id ] }
+            :id, :email, :locked
           ]
         }
       ]
