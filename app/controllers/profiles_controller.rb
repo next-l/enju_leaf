@@ -187,8 +187,7 @@ class ProfilesController < ApplicationController
       :library_id, :expired_at, :birth_date,
       :user_group_id, :required_role_id, :note, :user_number, {
         user_attributes: [
-          :id, :username, :email, :current_password, :locked,
-          { user_has_role_attributes: [ :id, :role_id ] }
+          :id, :username, :email, :current_password, :locked
         ]
       }
     ] if current_user.has_role?("Librarian")
@@ -196,6 +195,9 @@ class ProfilesController < ApplicationController
   end
 
   def profile_update_params
+    user_attrs = [ :id, :email, :current_password, :auto_generated_password, :locked ]
+    user_attrs << { user_has_role_attributes: [ :id, :role_id ] } if role_updatable?
+
     attrs = [
       :full_name, :full_name_transcription,
       :keyword_list, :locale,
@@ -206,12 +208,7 @@ class ProfilesController < ApplicationController
       :library_id, :expired_at, :birth_date,
       :user_group_id, :required_role_id, :note, :user_number,
       :save_bookmarks, # EnjuBookmark
-      {
-        user_attributes: [
-          :id, :email, :current_password, :auto_generated_password, :locked,
-          { user_has_role_attributes: [ :id, :role_id ] }
-        ]
-      }
+      { user_attributes: user_attrs }
     ] if current_user.has_role?("Librarian")
     params.require(:profile).permit(*attrs)
   end
@@ -221,5 +218,10 @@ class ProfilesController < ApplicationController
     @roles = Role.all
     @libraries = Library.all
     @languages = Language.all
+  end
+
+  # 権限の変更可否のチェック
+  def role_updatable?
+    current_user.has_role?("Administrator") && @profile.user != current_user
   end
 end
