@@ -6,7 +6,7 @@ module EnjuManifestationViewer
       if access_address
         url = ::Addressable::URI.parse(access_address)
         if url.host =~ /youtube\.com$/ && (url.path == "/watch")
-          CGI.parse(url.query)["v"][0]
+          URI.decode_www_form(url.query.to_s).assoc("v")&.last
         end
       end
     end
