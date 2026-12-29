@@ -107,7 +107,7 @@ class Manifestation < ApplicationRecord
     string :lccn do
       lccn_record&.body
     end
-    string :jpno, multiple: true do
+    string :jpno do
       jpno_record&.body
     end
     string :carrier_type do
