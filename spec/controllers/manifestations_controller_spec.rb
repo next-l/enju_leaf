@@ -150,6 +150,12 @@ describe ManifestationsController do
         expect(assigns(:manifestations).count).to eq 1
       end
 
+      it 'should show manifestation with jpno', solr: true do
+        get :index, params: { jpno: '20792291' }
+        expect(response).to be_successful
+        expect(assigns(:manifestations).count).to eq 1
+      end
+
       it 'should not show missing manifestation with isbn', solr: true do
         get :index, params: { isbn: '47980020620' }
         expect(response).to be_successful
